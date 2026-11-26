@@ -1,1 +1,12 @@
-# Liloso717-diff
+# Iron Meridian
+
+A phone-first 3D war game built with three.js (r187, bundled as `three.r187.min.js`). Plain scripts, no build step.
+
+## Play
+Open `index.html` through any static web server, or enable GitHub Pages (Settings → Pages → branch `main`, folder `/`).
+On a phone, open the page and use "Add to Home Screen" for a full-screen install.
+
+## Run locally
+    python3 -m http.server 8000
+
+then visit http://localhost:8000 .
