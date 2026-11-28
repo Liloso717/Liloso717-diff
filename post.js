@@ -33,7 +33,7 @@ const POST = (() => {
     tn.normal.repeat.set(260, 260); terrain.material.normalMap = tn.normal; terrain.material.normalScale = new T.Vector2(0.9, 0.9); terrain.material.roughness = 0.92; terrain.material.needsUpdate = true;
   } catch (e) { /* optional */ }
 
-  const Q = { ultra: { pr: Math.min(window.devicePixelRatio || 1, 2), shadow: 4096, rays: true, msaa: true, sb: 190, lod: 1.35, ao: 16, env: 128 }, balanced: { pr: Math.min(window.devicePixelRatio || 1, 1.25), shadow: 2048, rays: true, msaa: true, sb: 160, lod: 1, ao: 8, env: 96 }, performance: { pr: Math.min(window.devicePixelRatio || 1, 1.4) /* was 0.85: under one screen point per pixel, which is what made phones look blocky */, shadow: 1024, rays: false, msaa: true /* edge smoothing on phones too: stair-stepped edges were a large part of the blocky look */, sb: 130, lod: 0.7, ao: 0, env: 64 } };
+  const Q = { ultra: { pr: Math.min(window.devicePixelRatio || 1, 2), shadow: 4096, rays: true, msaa: true, sb: 190, lod: 1.35, ao: 16, env: 128 }, balanced: { pr: Math.min(window.devicePixelRatio || 1, 1.75), shadow: 2048, rays: true, msaa: true, sb: 160, lod: 1, ao: 8, env: 96 }, performance: { pr: Math.min(window.devicePixelRatio || 1, 2.25) /* phones now render at up to 2.25x (was 1.4x); the PERF governor in fun.js lowers it live if the frame rate drops */, shadow: 1536, rays: false, msaa: true /* edge smoothing on phones too: stair-stepped edges were a large part of the blocky look */, sb: 130, lod: 0.7, ao: 0, env: 64 } };
   let prMul = 1; // dynamic resolution from the frame-time governor
   let quality = LOW_END ? 'performance' : 'balanced'; try { quality = localStorage.getItem('im-gfx') || quality; } catch (e) { /* storage blocked */ }
   if (!Q[quality]) quality = 'balanced';
