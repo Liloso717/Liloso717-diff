@@ -415,7 +415,9 @@ const water = new T.Mesh(new T.PlaneGeometry(16000, 16000, 120, 120).rotateX(-Ma
   uniforms: waterU, fog: false,
   vertexShader: `varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); w.y-=max(0.,w.x*w.x+w.z*w.z-6250000.)/120000.; vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
   fragmentShader: `uniform float time,fogD; uniform vec3 sunDir,camPos,fogColor,skyCol; uniform sampler2D hmTex; varying vec3 vW; ${GLSL_NOISE}
-  float wh(vec2 p){ return sin(p.x*.05+time*1.1)*.5+sin(p.y*.07-time*.9+p.x*.02)*.45+nse(p*.15+time*.3)*.8+nse(p*.6-time*.5)*.25; }
+  /* Gerstner-style swell: three crested wave trains from different directions (sharp peaks, broad troughs) plus fine chop */
+  float gw(vec2 p,vec2 d,float k,float sp,float a){ float x=dot(p,d)*k+time*sp; return a*(pow(sin(x)*.5+.5,2.4)*2.-.55); }
+  float wh(vec2 p){ return gw(p,vec2(.8,.6),.05,1.1,.55)+gw(p,vec2(-.31,.95),.07,.9,.45)+gw(p,vec2(.96,-.28),.13,1.7,.2)+nse(p*.15+time*.3)*.6+nse(p*.6-time*.5)*.25; }
   void main(){ vec2 p=vW.xz; float e=.5; float h0=wh(p); vec3 n=normalize(vec3(h0-wh(p+vec2(e,0.)),e*1.6,h0-wh(p+vec2(0.,e))));
     vec3 V=normalize(camPos-vW); float fr=pow(1.-max(dot(n,V),0.),4.);
     vec2 huv=(vW.xz+${HALF.toFixed(1)})/${WORLD.toFixed(1)}; float inside=step(0.,huv.x)*step(huv.x,1.)*step(0.,huv.y)*step(huv.y,1.);
@@ -423,6 +425,9 @@ const water = new T.Mesh(new T.PlaneGeometry(16000, 16000, 120, 120).rotateX(-Ma
     vec3 shallow=vec3(.06,.42,.42), mid=vec3(.02,.17,.3), deep=vec3(.004,.035,.11);
     vec3 col=mix(shallow,mid,smoothstep(0.,9.,depth)); col=mix(col,deep,smoothstep(9.,38.,depth)); col*=.85+.25*h0*.3;
     col=mix(col,vec3(.0,.025,.09),smoothstep(0.,1.,fr)*smoothstep(4.,20.,depth));
+    /* caustics: light focused by the swell dances on the sand in the shallows */
+    vec2 cp=vW.xz*.32; float cs=pow(1.-abs(nse(cp+time*.35)-nse(cp*1.31-time*.27+3.7)),9.)+pow(1.-abs(nse(cp*1.7-time*.4)-nse(cp*2.2+time*.3)),12.)*.6;
+    col+=vec3(.75,.95,.9)*cs*(1.-smoothstep(.4,7.,depth))*smoothstep(0.,.5,depth)*max(sunDir.y,0.)*.55;
     vec3 R=reflect(-V,n); float sd=max(dot(R,sunDir),0.);
     col=mix(col,skyCol,fr*.7)+vec3(1.,.8,.6)*(pow(sd,220.)*7.+pow(sd,14.)*.1);
     float cap=smoothstep(1.25,1.6,h0)*.25*smoothstep(3.,12.,depth); col+=vec3(cap);
