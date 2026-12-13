@@ -40,7 +40,7 @@
   /* haptics */
   const can = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
   let last = 0;
-  function buzz(ms) { if (!can) return; const n = performance.now(); if (n - last < 90) return; last = n; try { navigator.vibrate(ms); } catch (e) { /* blocked */ } }
+  function buzz(ms) { if (!can || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return; const n = performance.now(); if (n - last < 90) return; last = n; try { navigator.vibrate(ms); } catch (e) { /* blocked */ } }
   window.buzz = buzz;
   if (can) {
     const _sh = shake;

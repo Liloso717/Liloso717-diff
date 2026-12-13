@@ -9,7 +9,7 @@
 const FIELD = LOW_END ? 30 : 40, RES0 = FIELD * 3, WAR_LEN = 1080; /* line soldiers a side plus the champions and their retinues: a bigger war, held to a lighter count on phones */
 const RESERVE = { 1: 0, 2: 0 }, ELIM = {}, WARS = { n: 1, t: WAR_LEN, over: 0, tick: 0, trickle: 20, base: 10, hudT: 0, el: null };
 FORCE.soldier = FIELD; FORCE.team1Soldiers = 0; ARMY_POP.start = FIELD - 12; ARMY_POP.lo = FIELD - 12; ARMY_POP.hi = FIELD - 10; /* the line; the champions bring the rest */
-for (const ft of CMD.teams) ft.size = Math.round(FIELD / 3); // your company: three squads, whole people only
+for (const ft of CMD.teams) ft.size = 8; // your company: Alpha, Bravo and Charlie, eight soldiers each
 function warTake(t, n = 1) { if (RESERVE[t] === undefined) return n; if (ELIM[t] || WARS.over) return 0; const k = Math.min(n, RESERVE[t]); RESERVE[t] -= k; return k; }
 function fieldCount(t) { let n = 0; for (const e of ENTS) if (e.kind === 'soldier' && e.team === t && e.alive && !e.isPlayer) n++; return n; }
 const strength = t => fieldCount(t) + RESERVE[t];

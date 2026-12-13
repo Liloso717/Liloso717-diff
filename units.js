@@ -181,12 +181,26 @@ function joinSquad(s) { let sq = SQUADS[s.team].find(q => { q.m = q.m.filter(x =
 /* ---------------- soldier ---------------- */
 const MEDIC_G = mergeGeos([new T.BoxGeometry(0.06, 0.18, 0.02), new T.BoxGeometry(0.18, 0.06, 0.02)]), MEDIC_M = basic(new T.Color(0.6, 3.2, 1.2));
 const BEACON_G = new T.SphereGeometry(0.12, 8, 6), BEACON_M = basic(new T.Color(4, 0.4, 0.3));
+/* the first open direction round an obstacle: no wall, not deep water, not a cliff, as close to the way they wanted
+   to go as possible (angles in the detour convention: x = cos, z = sin) */
+function soldierClearDir(e, base) {
+  if (base === null || base === undefined) base = Math.atan2(e.goal.z - e.pos.z, e.goal.x - e.pos.x);
+  const h0 = H(e.pos.x, e.pos.z), sd = Math.random() < 0.5 ? 1 : -1, p = _sclr;
+  for (const o of [0.7, 1.3, 1.9, 2.5, 3.14]) for (const sg of [sd, -sd]) {
+    const a = base + o * sg; let ok = true;
+    for (const r of [2.5, 5.5]) { const x = e.pos.x + Math.cos(a) * r, z = e.pos.z + Math.sin(a) * r, h = H(x, z);
+      if (buildingAt(p.set(x, e.pos.y + 1, z)) || (h < -2.2 && e.pos.y < 300) || Math.abs(h - h0) > 2.5 * r / 2.5) { ok = false; break; } }
+    if (ok) return a;
+  }
+  return Math.random() * 6.28;
+}
+const _sclr = new V3();
 class Soldier extends Ent {
   constructor(team, hero) {
     super('soldier', team); this.maxHp = this.hp = hero ? 160 : 100; this.hero = !!hero; this.radius = 0.75; this.aimOff = 1.15; this.cull = 2;
     const r = Math.random(); this.heavy = !hero && r < 0.18; this.medic = !hero && !this.heavy && r < 0.42;
     this.pers = { spd: rand(0.82, 1.18), range: rand(22, 70), aggr: Math.random(), crouchy: rand(0.1, 0.6), jit: new V3(rand(-2.5, 2.5), 0, rand(-2.5, 2.5)), jitT: rand(1, 5), lag: rand(0.6, 2.2) }; this.melee = 0;
-    Object.assign(this, { yaw: 0, faceYaw: 0, phase: Math.random() * 6, cool: rand(0, 1), burst: 4, think: 0, goal: new V3(), goalCP: null, goalT: 0, deadT: 0, stuckT: 0, lastPos: new V3(), detourT: 0, detourA: 0, strafeT: 0, strafeDir: 1, crouch: false, moveSpeed: 0, aimP: 0, kick: 0, idleT: 0, chaseT: 0, lastSeen: new V3(), revT: 0 });
+    Object.assign(this, { yaw: 0, faceYaw: 0, phase: Math.random() * 6, cool: rand(0, 1), burst: 4, think: 0, goal: new V3(), goalCP: null, goalT: 0, deadT: 0, stuckT: 0, actV: 0, lastPos: new V3(), detourT: 0, detourA: 0, strafeT: 0, strafeDir: 1, crouch: false, moveSpeed: 0, aimP: 0, kick: 0, idleT: 0, chaseT: 0, lastSeen: new V3(), revT: 0 });
     if (hero) { const Hm = buildHeroModel(); this.heroParts = Hm; this.obj = Hm.root; this.body = Hm.body; this.radius = 0.8; }
     else { const tm = buildTrooperModel(team, this.heavy); this.obj = tm.root; this.body = tm.body; this.legs = tm.legs; if (this.medic) { const mk = new T.Mesh(MEDIC_G, MEDIC_M); mk.position.set(0, 1.42, -0.3); mk.rotation.y = Math.PI; this.body.add(mk); } }
   }
@@ -307,11 +321,24 @@ class Soldier extends Ent {
     /* swimming: past wading depth troops swim (slower, no shooting) */
     this.swim = this.pos.y < 300 && !this.deck && !this.mount && H(this.pos.x, this.pos.z) < -1.8 && !deckAt(this.pos.x, this.pos.z, this.pos.y + 1);
     if (this.swim) speed *= 0.6;
+    const ox = this.pos.x, oz = this.pos.z; /* where they stood, to measure how far they really moved */
     let nx = this.pos.x + mx * speed * dt, nz = this.pos.z + mz * speed * dt;
     const swimTo = this.goal && H(this.goal.x, this.goal.z) > 0.5 && Math.hypot(this.goal.x - this.pos.x, this.goal.z - this.pos.z) < 500; /* they swim across to land, never out to sea */
     if (this.pos.y < 300 && H(nx, nz) < -2.4 && H(nx, nz) <= H(this.pos.x, this.pos.z) && !deckAt(nx, nz, this.pos.y) && !(swimTo && H(nx, nz) > -40)) { nx = this.pos.x; nz = this.pos.z; this.detourT = 1.5; this.detourA = Math.atan2(-mz, -mx) + rand(-1, 1); }
     const lim = bnd(this.pos.y); this.pos.x = clamp(nx, -lim, lim); this.pos.z = clamp(nz, -lim, lim); pushOut(this.pos, 0.5); deckClamp(this.pos); this.pos.y = surfY(this.pos.x, this.pos.z, this.pos.y); if (this.pos.y < 0 && speed > 1 && Math.random() < 0.25) FXS.spawn(this.pos.x, 0.1, this.pos.z, rand(-1, 1), rand(1, 2.5), rand(-1, 1), 0.5, 0.4, 1.4, 0.8, 0.85, 0.88, 0.6, 0.65, 0.7, 0.6, 1, -6);
-    this.stuckT += dt; if (this.stuckT > 2) { if (speed > 1 && this.pos.distanceTo(this.lastPos) < 1.5) { this.detourT = rand(1.5, 3); this.detourA = Math.random() * 6.28; } this.lastPos.copy(this.pos); this.stuckT = 0; }
+    /* stuck check, every second: if they meant to run but barely moved, they are pressed against something. Probe for a
+       clear way round toward the goal instead of picking a random direction; after four tries, out of your sight, they
+       are set down on the nearest open ground. */
+    this.actV += (Math.hypot(this.pos.x - ox, this.pos.z - oz) / Math.max(dt, 1e-3) - this.actV) * Math.min(1, dt * 8);
+    this.wantS = (this.wantS || 0) + speed * dt; this.stuckT += dt;
+    if (this.stuckT > 1) {
+      const want = this.wantS / this.stuckT, mv = Math.hypot(this.pos.x - this.lastPos.x, this.pos.z - this.lastPos.z);
+      if (want > 1.5 && mv < want * 0.3) {
+        this.stuckN = (this.stuckN || 0) + 1; this.detourA = soldierClearDir(this, this.detourT > 0 ? null : Math.atan2(mz, mx)); this.detourT = rand(0.9, 1.5) + this.stuckN * 0.3;
+        if (this.stuckN >= 4 && typeof usOpen === 'function' && camera.position.distanceTo(this.pos) > 35) { const p = usOpen(this); if (p) { this.pos.copy(p); if (this.obj) this.obj.position.copy(p); this.detourT = 0; this.stuckN = 0; } }
+      } else if (mv > 2) this.stuckN = 0;
+      this.lastPos.copy(this.pos); this.stuckT = 0; this.wantS = 0;
+    }
     this.yaw = angLerp(this.yaw, this.faceYaw, 8 * dt);
     this.cool -= dt; this.melee -= dt;
     if (this.target && this.target.kind === 'soldier' && this.melee <= 0 && !reviving && this.pos.distanceTo(this.target.pos) < 2.6) {
@@ -330,7 +357,7 @@ class Soldier extends Ent {
         this.burst--; if (this.burst <= 0) { this.burst = 4 + ((Math.random() * 7) | 0); this.cool = rand(0.35, 1.0); } else this.cool = 0.085;
       }
     }
-    this.moveSpeed = speed; this.animate(dt, speed);
+    this.moveSpeed = speed; this.animate(dt, Math.min(speed, this.actV * 1.15)); /* legs follow real movement: no running on the spot */
   }
   clingPose() { // crouched, one knee down, holding on to the hull
     if (this.hero) return this.ridePose();

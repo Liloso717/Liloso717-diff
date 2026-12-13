@@ -1,14 +1,14 @@
 'use strict';
 /* ===================== IRON MERIDIAN · the Commander's own company: Alpha, Bravo, Charlie ===================== */
-// 60 soldiers in three squads of 20 that move as one unit around the Commander and act on his orders.
+// 24 soldiers in three squads of 8 that move as one unit around the Commander and act on his orders.
 // Keys: 4 / 5 / 6 select Alpha / Bravo / Charlie, 7 selects all · Z follow me · B hold here · N advance to aim point · M take point.
 // Alpha guards the Commander and splits fire onto his target and his attackers; Bravo and Charlie clear threats in their own sector.
 const CMD = {
   sel: 'all', focus: null, focusT: 0, threat: null, threatT: 0, load: new Map(), reinfT: 20,
   teams: [
-    { id: 'Alpha', size: 11, off: [-7, 5], col: new T.Color(0.4, 2.2, 4), m: [], mode: 'follow', anchor: new V3(), yaw: 0 },
-    { id: 'Bravo', size: 11, off: [7, 5], col: new T.Color(4, 3, 0.6), m: [], mode: 'follow', anchor: new V3(), yaw: 0 },
-    { id: 'Charlie', size: 10, off: [0, -8], col: new T.Color(0.6, 3.6, 1.2), m: [], mode: 'follow', anchor: new V3(), yaw: 0 },
+    { id: 'Alpha', size: 8, off: [-7, 5], col: new T.Color(0.4, 2.2, 4), m: [], mode: 'follow', anchor: new V3(), yaw: 0 },
+    { id: 'Bravo', size: 8, off: [7, 5], col: new T.Color(4, 3, 0.6), m: [], mode: 'follow', anchor: new V3(), yaw: 0 },
+    { id: 'Charlie', size: 8, off: [0, -8], col: new T.Color(0.6, 3.6, 1.2), m: [], mode: 'follow', anchor: new V3(), yaw: 0 },
   ],
 };
 const CMD_MARK = new T.ConeGeometry(0.22, 0.42, 4).rotateX(Math.PI);
