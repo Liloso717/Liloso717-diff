@@ -4,7 +4,7 @@
    · When a squad's spot (where squadnav.js sends it: the objective, or you) is more than 110 m from the squad, the
      truck pulls up, the squad piles in, and it drives them there, dropping them 30 m short.
    · Close in, the truck parks a little behind its squad and waits.
-   · You can ride along: walk up to any squad truck and tap RIDE (or press E). You ride in the back. Tap HOP OFF, JUMP, FLY or E to get out; the squad climbs out with you.
+   · You can ride along: walk up to any squad truck and tap RIDE (or press E). You ride in the back. Tap OFF, JUMP, FLY or E to get out; the squad climbs out with you.
    · A truck that is destroyed is replaced at the squad 30 s later. */
 const SQT = { cars: {}, dead: {}, t: 0, far: 110, drop: 30 };
 MOTOR.cars.length = 0; MOTOR.caps.length = 0; MOTOR.dead.length = 0; /* the squad trucks replace the motor pool */
@@ -134,14 +134,15 @@ function sqtToggle() {
 window.addEventListener('keydown', e => { if (e.code === 'KeyE' && !e.repeat) sqtToggle(); });
 {
   const st = document.createElement('style');
-  st.textContent = `#tRide{display:none;left:50%;right:auto!important;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));width:84px!important;height:48px!important;border-radius:24px!important;border-color:rgba(255,181,71,.7)!important;background:rgba(40,26,8,.6)!important;font-size:11px!important}
+  st.textContent = `#tRide{display:none;right:calc(372px + env(safe-area-inset-right,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px));font-size:9px!important;border-color:rgba(255,181,71,.55)!important}
+@media (max-height:500px){#tRide{right:calc(310px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px))}}
 #tRide.on{display:grid}`;
   document.head.appendChild(st);
   const touch = document.getElementById('touch');
-  if (touch) { const p = document.createElement('div'); p.className = 'tb'; p.id = 'tRide'; p.textContent = 'RIDE'; touch.appendChild(p);
+  if (touch) { const p = document.createElement('div'); p.className = 'tb sm'; p.id = 'tRide'; p.textContent = 'RIDE'; touch.appendChild(p);
     p.addEventListener('touchstart', e => { e.preventDefault(); sqtToggle(); }, { passive: false });
     setInterval(() => { const pe = PLAYER.ent; const on = GAME.state === 'play' && pe && pe.alive && PLAYER.role === 'trooper' && ((pe.mount && pe.mount.sqt) || (!pe.mount && !POW.fly && sqtNear(pe)));
-      p.classList.toggle('on', !!on); const t = on && pe.mount && pe.mount.sqt ? 'HOP OFF' : 'RIDE'; if (p.textContent !== t) p.textContent = t; }, 200); }
+      p.classList.toggle('on', !!on); const t = on && pe.mount && pe.mount.sqt ? 'OFF' : 'RIDE'; if (p.textContent !== t) p.textContent = t; }, 200); }
   /* jump or fly while riding: climb out first */
   const _up = updatePlayer;
   updatePlayer = function (dt) {
@@ -152,7 +153,7 @@ window.addEventListener('keydown', e => { if (e.code === 'KeyE' && !e.repeat) sq
   /* hint line */
   const _mh = mountHint;
   mountHint = function (pe) {
-    const m = pe && pe.mount; if (m && m.sqt) return `${m.name} · ${m.riders.filter(Boolean).length}/${m.cap} aboard · ${{ park: 'parked', board: 'mounting up', go: 'driving to the fight', unload: 'dismounting' }[m.state] || ''} · HOP OFF / E to get out`;
+    const m = pe && pe.mount; if (m && m.sqt) return `${m.name} · ${m.riders.filter(Boolean).length}/${m.cap} aboard · ${{ park: 'parked', board: 'mounting up', go: 'driving to the fight', unload: 'dismounting' }[m.state] || ''} · OFF / E to get out`;
     if (pe && !m && PLAYER.role === 'trooper' && !POW.fly && sqtNear(pe)) return `${sqtNear(pe).name} · RIDE / E to ride along`;
     return _mh(pe);
   };
