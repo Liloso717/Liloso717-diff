@@ -410,7 +410,7 @@ function bulletMissed(src, tgt, d) {
 /* damage numbers are for your own shooting only: your gun, your laser, your blade, or the weapons of a vehicle you are
    driving. Hits scored in your name by the flying heroes, the storms, meteors and strikes still count, without numbers. */
 const LASER_COL = [0.5, 3.2, 4.2];
-function myShot(src, type) { return type === 'bullet' || type === 'laser' || type === 'blade' || !!src.mount; }
+function myShot(src, type) { return type === 'bullet' || type === 'bolt' || type === 'laser' || type === 'blade' || !!src.mount; }
 function shootBullet(src, from, tgt, acc, dmg) {
   if (src.wpn === 'laser') { /* the company's laser riflemen (two in every ten): a straighter, harder bolt that armour does not shrug off */
     tgt.aim(_v2); const d = from.distanceTo(_v2), hit = Math.random() < Math.min(0.9, acc * 1.25);
