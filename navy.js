@@ -132,7 +132,7 @@ function buildNavalModel(team, hullNo) {
 const wakeMat = new T.ShaderMaterial({
   uniforms: { tex: { value: foamTex }, time: { value: 0 }, fogColor: { value: FOG }, fogD: { value: FOG_D } }, transparent: true, depthWrite: false, fog: false,
   vertexShader: `attribute float aA; varying float vA; varying vec2 vUv; varying float vF; uniform float fogD; void main(){ vA=aA; vUv=uv; vec4 mv=modelViewMatrix*vec4(position,1.); float d=-mv.z; vF=1.-exp(-fogD*fogD*d*d); gl_Position=projectionMatrix*mv; }`,
-  fragmentShader: `uniform sampler2D tex; uniform float time; uniform vec3 fogColor; varying float vA; varying vec2 vUv; varying float vF; void main(){ float f=texture2D(tex,vUv*vec2(1.,.25)+vec2(0.,time*.02)).a; float e=1.-pow(abs(vUv.x*2.-1.),1.5); float a=f*vA*e; gl_FragColor=vec4(mix(vec3(.85,.9,.92),fogColor,vF),a*.85); ${OUT} }`
+  fragmentShader: `uniform sampler2D tex; uniform float time; uniform vec3 fogColor; varying float vA; varying vec2 vUv; varying float vF; void main(){ float f=texture2D(tex,vUv*vec2(1.,.25)+vec2(0.,time*.02)).a; float e=1.-pow(abs(vUv.x*2.-1.)+1e-5,1.5); float a=f*vA*e; gl_FragColor=vec4(mix(vec3(.85,.9,.92),fogColor,vF),a*.85); ${OUT} }`
 });
 class Wake {
   constructor() { this.N = 70; this.pts = []; const g = new T.BufferGeometry(); this.pos = new Float32Array(this.N * 2 * 3); this.a = new Float32Array(this.N * 2); const uv = new Float32Array(this.N * 2 * 2); const idx = [];

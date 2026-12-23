@@ -227,7 +227,7 @@ const PLANET = new T.Group(); scene.add(PLANET); PLANET.visible = false;
   const cl = new T.Mesh(cap(R + 900, 0.62), new T.MeshStandardMaterial({ map: cloudsT, transparent: true, depthWrite: false, roughness: 1, metalness: 0, fog: false, emissive: 0x30302c })); cl.position.y = 900 - 30; cl.material.map.repeat.set(1, 1); PLANET.add(cl); PLANET.userData.clouds = cl;
   const atm = new T.Mesh(cap(R + 2600, 0.7), new T.ShaderMaterial({ uniforms: { sunDir: { value: SUN_DIR } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.FrontSide, fog: false,
     vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vec4 w=modelMatrix*vec4(position,1.); vN=normalize(mat3(modelMatrix)*normal); vV=normalize(cameraPosition-w.xyz); gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `uniform vec3 sunDir; varying vec3 vN; varying vec3 vV; void main(){ float f=1.-abs(dot(vN,vV)); float a=pow(f,5.)*1.4+pow(f,1.6)*.12; vec3 c=mix(vec3(.35,.6,1.2),vec3(1.2,.6,.3),pow(max(dot(vV,-sunDir),0.),4.)*.6); gl_FragColor=vec4(c*a,1.); ${OUT} }` }));
+    fragmentShader: `uniform vec3 sunDir; varying vec3 vN; varying vec3 vV; void main(){ float f=clamp(1.-abs(dot(vN,vV)),0.,1.); float a=pow(f,5.)*1.4+pow(f,1.6)*.12; vec3 c=mix(vec3(.35,.6,1.2),vec3(1.2,.6,.3),pow(max(dot(vV,-sunDir),0.),4.)*.6); gl_FragColor=vec4(c*a,1.); ${OUT} }` }));
   atm.position.y = 2600 - 30; PLANET.add(atm);
 })();
 

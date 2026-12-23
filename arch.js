@@ -1,13 +1,15 @@
 'use strict';
 /* ===================== IRON MERIDIAN · city architecture ===================== */
-const glassPair = (() => {
-  const seeds = []; for (let i = 0; i < 64; i++) seeds.push(Math.random());
-  const mk = lit => canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = lit ? '#000' : '#3d4c58'; g.fillRect(0, 0, w, h);
-    for (let cy = 0; cy < 8; cy++) for (let cx = 0; cx < 8; cx++) { const r = seeds[cy * 8 + cx]; const x = cx * 32, y = cy * 32;
-      if (!lit) { const gr = g.createLinearGradient(x, y, x + 32, y + 32); gr.addColorStop(0, '#5f7686'); gr.addColorStop(1, '#2a3640'); g.fillStyle = gr; g.fillRect(x + 1, y + 1, 30, 30); }
-      if (r < 0.3) { g.fillStyle = lit ? (r < 0.2 ? '#ffd29a' : '#9fd6ff') : 'rgba(255,230,180,.35)'; g.fillRect(x + 3, y + 3, 26, 26); } }
-    if (!lit) { g.fillStyle = '#1c2228'; for (let i = 0; i <= 8; i++) { g.fillRect(i * 32 - 1, 0, 2, h); g.fillRect(0, i * 32 - 1, w, 2); } }
+const glassPair = (() => { /* curtain wall: big panes that carry one long reflection of sky, slim dark frames, a band at each floor */
+  const seed = Array.from({ length: 64 }, () => Math.random());
+  const mk = lit => canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = lit ? '#000' : '#5d86a8'; g.fillRect(0, 0, w, h);
+    if (!lit) { for (let k = 0; k < 3; k++) { const y = k * 171, gr = g.createLinearGradient(0, y, 60, y + 171); gr.addColorStop(0, '#a9cbe4'); gr.addColorStop(0.4, '#6e9abd'); gr.addColorStop(0.75, '#3c6284'); gr.addColorStop(1, '#8db4d0'); g.fillStyle = gr; g.fillRect(0, y, w, 171); }
+      for (let k = 0; k < 9; k++) { const x = Math.random() * w; g.fillStyle = `rgba(235,245,255,${0.05 + Math.random() * 0.09})`; g.beginPath(); g.moveTo(x, h); g.lineTo(x + 90, 0); g.lineTo(x + 130, 0); g.lineTo(x + 40, h); g.fill(); } }
+    for (let cy = 0; cy < 8; cy++) for (let cx = 0; cx < 8; cx++) { const r = seed[cy * 8 + cx], x = cx * 64, y = cy * 64;
+      if (lit) { if (r < 0.3) { const c = r < 0.2 ? ['#ffdca4', '#c97f36'] : ['#d6ecff', '#5b8fbc'], gr = g.createLinearGradient(0, y, 0, y + 64); gr.addColorStop(0, c[0]); gr.addColorStop(1, c[1]); g.fillStyle = gr; g.fillRect(x + 3, y + 8, 58, 50); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x + 8 + r * 100, y + 36, 14, 22); } }
+      else { g.fillStyle = `rgba(${r < 0.5 ? '10,24,40' : '220,238,255'},${Math.abs(r - 0.5) * 0.36})`; g.fillRect(x, y, 64, 64); if (r > 0.88) { g.fillStyle = 'rgba(226,220,206,.6)'; g.fillRect(x + 3, y + 8, 58, 22); } } }
+    if (!lit) for (let i = 0; i <= 8; i++) { g.fillStyle = '#27313b'; g.fillRect(i * 64 - 2, 0, 4, h); g.fillStyle = '#34404c'; g.fillRect(0, i * 64 - 2, w, 9); g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(0, i * 64 - 3, w, 2); }
   });
   return { map: mk(false), lit: mk(true) };
 })();
@@ -19,7 +21,7 @@ const SIGNS = ['KESSA COLA', 'MERIDIAN BANK', 'NOVA TRANSIT', 'ORBITAL TOURS', '
 });
 const ARCH_MAT = {
   stone0: bldMats[0], stone1: bldMats[1], stone2: bldMats[2],
-  glass: std(0x9fb4c4, 0.06, 0.95, { map: glassPair.map, emissiveMap: glassPair.lit, emissive: 0xffffff, emissiveIntensity: 1.2 }),
+  glass: std(0xc4d4e0, 0.12, 0.45, { map: glassPair.map, emissiveMap: glassPair.lit, emissive: 0xffffff, emissiveIntensity: 1.2 }),
   brut: std(0x7a7a76, 0.92, 0.05, { map: facadeTex, emissiveMap: facadeLit, emissive: 0xffd8a0, emissiveIntensity: 0.8, normalMap: TEX.armor.normal }),
   trim: std(0xa8a49a, 0.8, 0.08, { normalMap: TEX.armor.normal }), dark: std(0x2a2c30, 0.6, 0.5, { normalMap: TEX.armor.normal }),
   shop: new T.MeshBasicMaterial({ map: shopTex, color: new T.Color(1.6, 1.6, 1.6) }), awn: std(0x7a2a24, 0.9, 0), awn2: std(0x2a5a6a, 0.9, 0),

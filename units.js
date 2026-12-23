@@ -103,7 +103,7 @@ const CPS = CPDEF.map(d => {
   const pillar = new T.Mesh(new T.CylinderGeometry(2.2, 2.2, 260, 12, 1, true).translate(0, 130, 0), new T.ShaderMaterial({
     uniforms: { color: { value: new T.Color(1, 1, 1) } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false,
     vertexShader: `varying float vY; void main(){ vY=position.y/260.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `uniform vec3 color; varying float vY; void main(){ float a=pow(1.-vY,2.5)*.55; gl_FragColor=vec4(color*a,1.); ${OUT} }`
+    fragmentShader: `uniform vec3 color; varying float vY; void main(){ float a=pow(clamp(1.-vY,0.,1.),2.5)*.55; gl_FragColor=vec4(color*a,1.); ${OUT} }`
   })); pillar.renderOrder = 5; g.add(pillar);
   scene.add(g);
   return Object.assign({}, d, { pos: new V3(d.x, y, d.z), owner: d.owner, start: d.owner, prog: d.owner === 1 ? 1 : d.owner === 2 ? -1 : 0, g, flag, ring, pillar, contested: false, nb: 0, nr: 0 });

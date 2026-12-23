@@ -17,8 +17,8 @@ STYLE.over = 0; /* clear skies: the overcast belonged to the old look (the stree
     /* day: gold light, blue shade */
     sun.color.lerp(c.setRGB(1.0, 0.8, 0.52), 0.75 * d); sun.intensity *= 1 - 0.3 * d; hemi.intensity *= 1 - 0.3 * d;
     hemi.color.lerp(c.setRGB(0.5, 0.66, 0.95), 0.6 * d); if (hemi.groundColor) hemi.groundColor.lerp(c.setRGB(0.42, 0.4, 0.22), 0.6 * d);
-    FOG.lerp(c.setRGB(0.6, 0.5, 0.42), 0.35 * d);
-    skyU.horizon.value.lerp(c.setRGB(0.8, 0.6, 0.42), 0.45 * d); skyU.zenith.value.lerp(c.setRGB(0.16, 0.36, 0.68), 0.5 * d); skyU.sunCol.value.lerp(c.setRGB(1.0, 0.8, 0.5), 0.6 * d);
+    FOG.lerp(c.setRGB(0.5, 0.63, 0.78), 0.75 * d); /* clear blue air */
+    skyU.horizon.value.lerp(c.setRGB(0.58, 0.74, 0.92), 0.8 * d); skyU.zenith.value.lerp(c.setRGB(0.07, 0.24, 0.62), 0.85 * d); skyU.sunCol.value.lerp(c.setRGB(1.0, 0.8, 0.5), 0.6 * d);
     /* night: violet dark, cold moon, teal from below */
     sun.color.lerp(c.setRGB(0.55, 0.62, 1.0), 0.85 * v); sun.intensity = lerp(sun.intensity, 0.42, 0.9 * v);
     hemi.color.lerp(c.setRGB(0.3, 0.26, 0.6), 0.9 * v); if (hemi.groundColor) hemi.groundColor.lerp(c.setRGB(0.05, 0.2, 0.22), 0.9 * v);
@@ -26,6 +26,6 @@ STYLE.over = 0; /* clear skies: the overcast belonged to the old look (the stree
     FOG.lerp(c.setRGB(0.05, 0.04, 0.12), 0.95 * v);
     skyU.horizon.value.lerp(c.setRGB(0.1, 0.07, 0.22), 0.95 * v); skyU.zenith.value.lerp(c.setRGB(0.015, 0.012, 0.05), 0.95 * v); skyU.sunCol.value.lerp(c.setRGB(0.7, 0.78, 1.0), 0.8 * v);
     scene.fog.color.copy(FOG); if (scene.background && scene.background.isColor) scene.background.copy(FOG);
-    POST.exposure(lerp(1, lerp(0.74, 0.8, n), k));
+    POST.exposure(lerp(1, lerp(0.74, 0.6, n), k));
   };
 }

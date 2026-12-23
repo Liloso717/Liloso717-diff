@@ -43,11 +43,12 @@ const POST = (() => {
   const quadCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); const quadScene = new T.Scene(); const quad = new T.Mesh(new T.PlaneGeometry(2, 2), null); quad.frustumCulled = false; quadScene.add(quad);
   const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
   const mat = (fs, uniforms) => new T.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
-  const brightM = mat(`uniform sampler2D tDiffuse; uniform float thr; uniform vec2 uvs; varying vec2 vUv; void main(){ vec3 c=texture2D(tDiffuse,vUv*uvs).rgb; float l=max(c.r,max(c.g,c.b)); float k=smoothstep(thr,thr*1.8,l); gl_FragColor=vec4(min(c*k,vec3(40.)),1.); }`, { tDiffuse: { value: null }, thr: { value: gl2 ? 1.0 : 0.82 }, uvs: { value: new T.Vector2(1, 1) } });
+  const brightM = mat(`uniform sampler2D tDiffuse; uniform float thr; uniform vec2 uvs; varying vec2 vUv; void main(){ vec3 c=texture2D(tDiffuse,vUv*uvs).rgb; c=clamp(c,vec3(0.),vec3(48.)); float l=max(c.r,max(c.g,c.b)); float k=smoothstep(thr,thr*1.8,l); c*=k; if(!(l<1e6)) c=vec3(0.); /* a bad pixel must never spread through the glow */ float m=max(c.r,max(c.g,c.b)); gl_FragColor=vec4(c/(1.+m*.16),1.); /* bright things glow in their own colour; nothing floods the screen white */ }`, { tDiffuse: { value: null }, thr: { value: gl2 ? 1.0 : 0.82 }, uvs: { value: new T.Vector2(1, 1) } });
   const downM = mat(`uniform sampler2D tDiffuse; uniform vec2 px; varying vec2 vUv; void main(){ vec3 s=texture2D(tDiffuse,vUv).rgb*4.; s+=texture2D(tDiffuse,vUv+px*vec2(-1.,-1.)).rgb; s+=texture2D(tDiffuse,vUv+px*vec2(1.,-1.)).rgb; s+=texture2D(tDiffuse,vUv+px*vec2(-1.,1.)).rgb; s+=texture2D(tDiffuse,vUv+px*vec2(1.,1.)).rgb; gl_FragColor=vec4(s/8.,1.); }`, { tDiffuse: { value: null }, px: { value: new T.Vector2() } });
   const upM = mat(`uniform sampler2D tDiffuse; uniform sampler2D tAdd; uniform vec2 px; varying vec2 vUv; void main(){ vec3 s=vec3(0.); s+=texture2D(tDiffuse,vUv+px*vec2(-2.,0.)).rgb; s+=texture2D(tDiffuse,vUv+px*vec2(2.,0.)).rgb; s+=texture2D(tDiffuse,vUv+px*vec2(0.,-2.)).rgb; s+=texture2D(tDiffuse,vUv+px*vec2(0.,2.)).rgb; s+=texture2D(tDiffuse,vUv+px*vec2(-1.,-1.)).rgb*2.; s+=texture2D(tDiffuse,vUv+px*vec2(1.,-1.)).rgb*2.; s+=texture2D(tDiffuse,vUv+px*vec2(-1.,1.)).rgb*2.; s+=texture2D(tDiffuse,vUv+px*vec2(1.,1.)).rgb*2.; gl_FragColor=vec4(s/12.+texture2D(tAdd,vUv).rgb,1.); }`, { tDiffuse: { value: null }, tAdd: { value: null }, px: { value: new T.Vector2() } });
   const raysM = mat(`uniform sampler2D tDiffuse; uniform vec2 sun; uniform float on; varying vec2 vUv; void main(){ vec2 d=(vUv-sun)/48.*.9; vec2 uv=vUv; float w=1.; vec3 s=vec3(0.); for(int i=0;i<48;i++){ uv-=d; vec3 c=texture2D(tDiffuse,uv).rgb; s+=c*w; w*=.955; } gl_FragColor=vec4(s/48.*on,1.); }`, { tDiffuse: { value: null }, sun: { value: new T.Vector2(0.5, 0.5) }, on: { value: 0 } });
   const compM = mat(`uniform sampler2D tScene; uniform sampler2D tBloom; uniform sampler2D tRays; uniform sampler2D tAdapt; uniform sampler2D tDirt; uniform sampler2D tAO; uniform float aoK; uniform vec2 uvs; uniform vec3 gTint; uniform vec2 gSC; uniform vec2 sun; uniform float sunOn; uniform float time; uniform vec2 res; uniform float exposure; uniform float hurt; uniform float rays; varying vec2 vUv;
+    vec3 scn(vec2 u){ return clamp(texture2D(tScene,u).rgb,vec3(0.),vec3(48.)); } /* lamps can overflow to infinity: cap them, or they come out black */
     vec3 RRTAndODTFit(vec3 v){ vec3 a=v*(v+0.0245786)-0.000090537; vec3 b=v*(0.983729*v+0.4329510)+0.238081; return a/b; }
     vec3 aces(vec3 c){ const mat3 I=mat3(vec3(0.59719,0.07600,0.02840),vec3(0.35458,0.90834,0.13383),vec3(0.04823,0.01566,0.83777)); const mat3 O=mat3(vec3(1.60475,-0.10208,-0.00327),vec3(-0.53108,1.10813,-0.07276),vec3(-0.07367,-0.00605,1.07602)); c*=exposure/0.6; c=I*c; c=RRTAndODTFit(c); c=O*c; return clamp(c,0.,1.); }
     float h12(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
@@ -55,21 +56,21 @@ const POST = (() => {
     void main(){
       vec2 cuv=vUv-.5; float r2=dot(cuv,cuv);
       vec2 ca=cuv*r2*.012;
-      vec3 c=vec3(texture2D(tScene,(vUv-ca)*uvs).r,texture2D(tScene,vUv*uvs).g,texture2D(tScene,(vUv+ca)*uvs).b);
+      vec3 c=vec3(scn((vUv-ca)*uvs).r,scn(vUv*uvs).g,scn((vUv+ca)*uvs).b);
       vec2 px=1./res, su=vUv*uvs;
-      vec3 nL=texture2D(tScene,su-vec2(px.x,0.)).rgb, nR=texture2D(tScene,su+vec2(px.x,0.)).rgb, nD=texture2D(tScene,su-vec2(0.,px.y)).rgb, nU=texture2D(tScene,su+vec2(0.,px.y)).rgb;
+      vec3 nL=scn(su-vec2(px.x,0.)), nR=scn(su+vec2(px.x,0.)), nD=scn(su-vec2(0.,px.y)), nU=scn(su+vec2(0.,px.y));
       vec3 nb=(nL+nR+nD+nU)*.25;
       /* edge antialiasing: blur along a silhouette, sharpen everywhere else (a depth target rules MSAA out) */
       vec3 LW=vec3(.2126,.7152,.0722); float lC=dot(c,LW), lL=dot(nL,LW), lR=dot(nR,LW), lD=dot(nD,LW), lU=dot(nU,LW);
       float gx=lR-lL, gy=lU-lD, gm=length(vec2(gx,gy)), edge=smoothstep(.10,.45,gm/max(lC+.2,.2));
-      if (edge > .001) { vec2 dir=normalize(vec2(-gy,gx)+1e-5)*px*1.1; c=mix(c+(c-nb)*.35, (texture2D(tScene,su+dir*uvs).rgb+texture2D(tScene,su-dir*uvs).rgb+c)/3., edge); }
+      if (edge > .001) { vec2 dir=normalize(vec2(-gy,gx)+1e-5)*px*1.1; c=mix(c+(c-nb)*.35, (scn(su+dir*uvs)+scn(su-dir*uvs)+c)/3., edge); }
       else c+=(c-nb)*.35;
       c=max(c,0.);
       float ao=texture2D(tAO,vUv).r; c*=mix(1.,ao,aoK);                  /* contact darkening */
-      vec3 bl=texture2D(tBloom,vUv).rgb; c+=bl*(.22+texture2D(tDirt,vUv).r*.5); /* lens dirt catches the bloom */
+      vec3 bl=texture2D(tBloom,vUv).rgb; c+=bl*(.2+texture2D(tDirt,vUv).r*.22); /* lens dirt catches the bloom */
       vec3 ry=texture2D(tRays,vUv).rgb; c+=ry*rays*vec3(1.,.82,.6)*1.4;
       // lens flare ghosts from the sun, faded when the sun is hidden
-      float occ=clamp(dot(texture2D(tScene,sun*uvs).rgb,vec3(.33))*.6,0.,1.)*sunOn;
+      float occ=clamp(dot(scn(sun*uvs),vec3(.33))*.6,0.,1.)*sunOn;
       vec2 axis=vec2(.5)-sun; vec3 fl=vec3(0.);
       for(int i=0;i<5;i++){ float fi=float(i); vec2 g=sun+axis*(.45+fi*.38); float d=length((vUv-g)*vec2(res.x/res.y,1.)); float s=.025+fi*.018; fl+=vec3(.5+fi*.1,.6,1.-fi*.12)*smoothstep(s,s*.4,d)*.08; }
       float halo=length((vUv-.5-(sun-.5)*-.6)*vec2(res.x/res.y,1.)); fl+=vec3(1.,.6,.3)*smoothstep(.02,0.,abs(halo-.32))*.06;
@@ -81,9 +82,9 @@ const POST = (() => {
       t*=gTint; float l2=dot(t,vec3(.2126,.7152,.0722)); t=mix(vec3(l2),t,gSC.x); t=(t-.18)*gSC.y+.18; /* the realm's grading volume */
       t=clamp(t,0.,1.);
       vec3 s=toSRGB(t); s=(s-.5)*1.05+.5;
-      float v=smoothstep(.95,.25,length(cuv*vec2(1.,.85))); s*=mix(.62,1.,v);
+      float v=smoothstep(.95,.25,length(cuv*vec2(1.,.85))); s*=mix(.8,1.,v);
       s=mix(s,s*vec3(1.,.55,.5),hurt*smoothstep(.15,.6,r2*2.));
-      s+=(h12(vUv*res+fract(time)*100.)-.5)*.035;
+      s+=(h12(vUv*res+fract(time)*100.)-.5)*.012;
       gl_FragColor=vec4(clamp(s,0.,1.),1.);
     }`, { tScene: { value: null }, tBloom: { value: null }, tRays: { value: null }, tAO: { value: null }, aoK: { value: 0 }, sun: { value: new T.Vector2() }, sunOn: { value: 0 }, time: { value: 0 }, res: { value: new T.Vector2(1, 1) }, exposure: { value: 1.0 }, hurt: { value: 0 }, rays: { value: 1 }, tAdapt: { value: null }, tDirt: { value: null }, mblur: { value: new T.Vector2() }, uvs: { value: new T.Vector2(1, 1) }, gTint: { value: new T.Vector3(1, 1, 1) }, gSC: { value: new T.Vector2(1, 1) } });
   /* ambient occlusion: positions and normals rebuilt from the depth buffer, a rotating disk of taps per pixel at half

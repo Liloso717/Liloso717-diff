@@ -24,11 +24,12 @@ function mwxWhere(c) { let b = CPS[0], bd = 1e9; for (const cp of CPS) { const d
 /* ---------- three cell rigs, built once and only ever re-coloured and re-scaled ---------- */
 const MWX_N = 3;
 {
-  const puffG = new T.SphereGeometry(1, 9, 6), shaftG = new T.CylinderGeometry(1, 0.84, 1, 18, 1, true);
+  const puffG = new T.SphereGeometry(1, 20, 12), shaftG = new T.CylinderGeometry(1, 0.84, 1, 18, 1, true);
   for (let i = 0; i < MWX_N; i++) {
     const g = new T.Group(); g.visible = false; scene.add(g);
     const deck = new T.Group(); g.add(deck);
     const cm = std(0x515d6b, 1, 0, { transparent: true, opacity: 0, depthWrite: false, fog: false });
+    cm.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `{ float ed = abs(dot(normalize(vNormal), normalize(vViewPosition))); diffuseColor.a *= smoothstep(.05, .75, ed); outgoingLight = mix(outgoingLight, vec3(.5, .56, .66), .5); }\n#include <opaque_fragment>`); }; cm.customProgramCacheKey = () => 'im-puff'; /* soft at the rim: a cloud, not a dome */
     for (let k = 0; k < 9; k++) { // a ragged cloud deck: nine flattened puffs on a disc
       const a = k * 0.698 + rand(-0.2, 0.2), r = k === 0 ? 0 : rand(0.3, 0.92);
       const p = new T.Mesh(puffG, cm); p.position.set(Math.cos(a) * r, rand(-0.06, 0.1), Math.sin(a) * r); p.scale.set(rand(0.4, 0.62), rand(0.1, 0.17), rand(0.4, 0.62)); p.castShadow = false; deck.add(p);

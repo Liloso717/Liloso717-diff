@@ -255,17 +255,24 @@ const grainTex = canvasTex(256, 256, (g, w, h) => {
   g.putImageData(id, 0, 0);
 });
 const winSeeds = [];
-function windowTex(lit) {
-  return canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = lit ? '#000' : '#2b2d31'; g.fillRect(0, 0, w, h);
-    if (!lit) for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},${Math.random() * 0.06})`; g.fillRect(Math.random() * w, Math.random() * h, 3, 3); }
+function windowTex(lit) { /* floor-to-ceiling glass between slim piers: each pane mirrors a slice of sky; some have blinds or a lit room */
+  return canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = lit ? '#000' : '#8d9298'; g.fillRect(0, 0, w, h);
+    if (!lit) for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},${Math.random() * 0.07})`; g.fillRect(Math.random() * w, Math.random() * h, 3, 5); }
     for (let cy = 0; cy < 8; cy++) for (let cx = 0; cx < 8; cx++) {
       const k = cy * 8 + cx; if (winSeeds[k] === undefined) winSeeds[k] = Math.random();
-      const r = winSeeds[k]; const x = cx * 32 + 6, y = cy * 32 + 9;
-      let col = '#0f1317';
-      if (r < 0.26) col = lit ? '#ffb15e' : '#ffcf8a'; else if (r < 0.33) col = lit ? '#7cc8ff' : '#a8dcff'; else if (lit) col = '#000';
-      g.fillStyle = col; g.fillRect(x, y, 20, 13);
-      if (!lit) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x, y + 11, 20, 2); }
+      const r = winSeeds[k], x = cx * 64 + 5, y = cy * 64 + 10, W = 54, Hh = 46;
+      if (lit) {
+        if (r >= 0.36) continue; const c = r < 0.27 ? ['#ffd596', '#d98a3c'] : ['#cfe9ff', '#5a94c8'], gr = g.createLinearGradient(0, y, 0, y + Hh); gr.addColorStop(0, c[0]); gr.addColorStop(1, c[1]); g.fillStyle = gr; g.fillRect(x, y, W, Hh);
+        g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x + W / 2 - 1, y, 2, Hh); g.fillRect(x + 6 + r * 90, y + Hh * 0.55, 12, Hh * 0.45); /* furniture against the light */
+      } else {
+        const sh = 0.75 + r * 0.5, gr = g.createLinearGradient(x, y, x + W * 0.4, y + Hh); const q = (a, b, c) => `rgb(${a * sh | 0},${b * sh | 0},${c * sh | 0})`;
+        gr.addColorStop(0, q(150, 186, 214)); gr.addColorStop(0.45, q(84, 122, 156)); gr.addColorStop(1, q(40, 62, 86)); g.fillStyle = gr; g.fillRect(x, y, W, Hh);
+        if (r > 0.8) { g.fillStyle = 'rgba(232,226,212,.75)'; g.fillRect(x, y, W, Hh * (r - 0.6)); } /* blinds */
+        g.fillStyle = 'rgba(255,255,255,.13)'; g.beginPath(); g.moveTo(x + 8, y + Hh); g.lineTo(x + 26, y); g.lineTo(x + 36, y); g.lineTo(x + 18, y + Hh); g.fill();
+        g.fillStyle = '#23282e'; g.fillRect(x + W / 2 - 1, y, 2, Hh); g.fillRect(x, y + Hh * 0.72, W, 2); g.strokeStyle = '#1b1f24'; g.lineWidth = 2; g.strokeRect(x, y, W, Hh);
+        g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x - 3, y + Hh, W + 6, 5); g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(x - 3, y - 4, W + 6, 3);
+      }
     }
   });
 }
@@ -376,6 +383,8 @@ const sky = new T.Mesh(new T.SphereGeometry(1, 32, 16), new T.ShaderMaterial({
   void main(){ vec3 d=normalize(vD); float y=d.y;
     vec3 col=mix(horizon,zenith,smoothstep(-0.02,0.6,y)); col=mix(col,horizon*.7,smoothstep(0.,-.3,y));
     float s=max(dot(d,sunDir),0.);
+    { float hz=pow(1.-clamp(y,0.,1.),5.), up=smoothstep(-.12,.02,sunDir.y)*(1.-space);   /* a bright band of haze at the horizon, warm on the sun's side */
+      col=mix(col,horizon*1.18,hz*.55*(1.-space)); col+=sunCol*pow(max(dot(normalize(d.xz+1e-5),normalize(sunDir.xz+1e-5)),0.),3.)*hz*.32*up; }
     col+=sunCol*(pow(s,6.)*.25+pow(s,48.)*.6+pow(s,900.)*14.)*smoothstep(-.12,.02,sunDir.y);
     vec3 sp=vec3(.003,.004,.009)+sunCol*pow(s,500.)*20.;
     col=mix(col,sp,space*smoothstep(-.35,.1,y));
@@ -389,17 +398,22 @@ const sky = new T.Mesh(new T.SphereGeometry(1, 32, 16), new T.ShaderMaterial({
 sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
 
 /* ---------------- clouds ---------------- */
-const cloudU = { fade: { value: 1 }, time: { value: 0 }, sunDir: { value: SUN_DIR }, camPos: { value: camera.position }, fogColor: { value: FOG }, fogD: { value: FOG_D } };
+const cloudU = { night: skyU.night, dark: { value: 0 }, fade: { value: 1 }, time: { value: 0 }, sunDir: { value: SUN_DIR }, camPos: { value: camera.position }, fogColor: { value: FOG }, fogD: { value: FOG_D } };
 const clouds = new T.Mesh(new T.PlaneGeometry(14000, 14000, 80, 80).rotateX(-Math.PI / 2), new T.ShaderMaterial({
   uniforms: cloudU, transparent: true, depthWrite: false, side: T.DoubleSide, fog: false,
   vertexShader: `varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); w.y-=max(0.,w.x*w.x+w.z*w.z-6250000.)/120000.; vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-  fragmentShader: `uniform float time,fogD,fade; uniform vec3 sunDir,camPos,fogColor; varying vec3 vW; ${GLSL_NOISE}
-  void main(){ vec2 uv=vW.xz*.00095+vec2(time*.004,time*.0023); float n=fbm5(uv); float n2=fbm5(uv*3.1+7.);
-    float c=smoothstep(.47,.7,n*.8+n2*.25);
-    float below=step(camPos.y,vW.y);
-    vec3 under=mix(vec3(.05,.045,.04),vec3(.28,.22,.17),smoothstep(.55,.95,n2));
-    vec3 top=vec3(1.,.74,.5)*(.55+.7*n2);
-    vec3 col=mix(top,under,below);
+  fragmentShader: `uniform float time,fogD,fade,night,dark; uniform vec3 sunDir,camPos,fogColor; varying vec3 vW; ${GLSL_NOISE}
+  float fb3(vec2 p){ return nse(p)*.55+nse(p*2.13+4.)*.3+nse(p*4.4+9.)*.15; }
+  void main(){ vec2 uv=vW.xz*.00082+vec2(time*.004,time*.0023); float n=fbm5(uv), n2=fb3(uv*4.3+7.);
+    float dens=n*.86+n2*.2, lo=mix(.56,.4,dark); float c=smoothstep(lo,lo+.17,dens);
+    /* lit by the sun: compare with the cloud a little way toward it, so one side is bright and the other in shade */
+    vec2 ld=normalize(sunDir.xz+1e-4); float toward=fb3((uv+ld*.05)*1.)*.55+fb3((uv+ld*.05)*4.3+7.)*.2, here=fb3(uv)*.55+n2*.2;
+    float lit=clamp(.55+(here-toward)*3.2-smoothstep(lo+.1,lo+.42,dens)*.45,0.,1.);
+    float below=step(camPos.y,vW.y), day=1.-night;
+    vec3 shade=mix(vec3(.34,.42,.56),vec3(.16,.17,.2),dark), sunlit=mix(vec3(1.25,1.16,1.02),vec3(.42,.43,.46),dark);
+    float low=1.-smoothstep(.08,.4,sunDir.y); sunlit=mix(sunlit,vec3(1.5,.72,.42),low*(1.-dark)*.8);
+    vec3 col=mix(shade,sunlit,lit)*mix(1.,.05,night)+vec3(.02,.018,.05)*night;
+    vec3 vd=normalize(vW-camPos); col+=vec3(1.4,1.1,.7)*pow(max(dot(vd,sunDir),0.),24.)*(1.-c*.7)*day*(1.-dark); /* silver lining */
     float d=length(vW-camPos); float f=1.-exp(-fogD*fogD*d*d*.22);
     col=mix(col,fogColor,f*below+f*.5*(1.-below));
     float a=c*(1.-smoothstep(4200.,6800.,d))*.94*fade;
@@ -410,15 +424,15 @@ clouds.position.y = 640; clouds.frustumCulled = false; clouds.renderOrder = 2; s
 /* ---------------- water ---------------- */
 // heightmap baked into a texture so the sea knows how deep it is everywhere
 const hmTex = (() => { const n = GRID + 1, d = new Uint8Array(n * n * 4); for (let k = 0; k < n * n; k++) { const v = clamp((HM[k] + 60) / 100, 0, 1) * 255; d[k * 4] = d[k * 4 + 1] = d[k * 4 + 2] = v; d[k * 4 + 3] = 255; } const t = new T.DataTexture(d, n, n, T.RGBAFormat); t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; return t; })();
-const waterU = { hmTex: { value: hmTex }, time: { value: 0 }, sunDir: { value: SUN_DIR }, camPos: { value: camera.position }, fogColor: { value: FOG }, fogD: { value: FOG_D }, skyCol: { value: new T.Color(0x4f86c0) } };
+const waterU = { night: skyU.night, hmTex: { value: hmTex }, time: { value: 0 }, sunDir: { value: SUN_DIR }, camPos: { value: camera.position }, fogColor: { value: FOG }, fogD: { value: FOG_D }, skyCol: { value: new T.Color(0x4f86c0) } };
 const water = new T.Mesh(new T.PlaneGeometry(16000, 16000, 120, 120).rotateX(-Math.PI / 2), new T.ShaderMaterial({
   uniforms: waterU, fog: false,
   vertexShader: `varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); w.y-=max(0.,w.x*w.x+w.z*w.z-6250000.)/120000.; vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-  fragmentShader: `uniform float time,fogD; uniform vec3 sunDir,camPos,fogColor,skyCol; uniform sampler2D hmTex; varying vec3 vW; ${GLSL_NOISE}
+  fragmentShader: `uniform float time,fogD,night; uniform vec3 sunDir,camPos,fogColor,skyCol; uniform sampler2D hmTex; varying vec3 vW; ${GLSL_NOISE}
   /* Gerstner-style swell: three crested wave trains from different directions (sharp peaks, broad troughs) plus fine chop */
   float gw(vec2 p,vec2 d,float k,float sp,float a){ float x=dot(p,d)*k+time*sp; return a*(pow(sin(x)*.5+.5,2.4)*2.-.55); }
   float wh(vec2 p){ return gw(p,vec2(.8,.6),.05,1.1,.55)+gw(p,vec2(-.31,.95),.07,.9,.45)+gw(p,vec2(.96,-.28),.13,1.7,.2)+nse(p*.15+time*.3)*.6+nse(p*.6-time*.5)*.25; }
-  void main(){ vec2 p=vW.xz; float e=.5; float h0=wh(p); vec3 n=normalize(vec3(h0-wh(p+vec2(e,0.)),e*1.6,h0-wh(p+vec2(0.,e))));
+  void main(){ vec2 p=vW.xz; float e=.5; float h0=wh(p); vec3 n=normalize(vec3(h0-wh(p+vec2(e,0.)),e*(1.6+length(vW-camPos)*.006),h0-wh(p+vec2(0.,e)))); /* calmer normals far off: no crawling sparkle */
     vec3 V=normalize(camPos-vW); float fr=pow(1.-max(dot(n,V),0.),4.);
     vec2 huv=(vW.xz+${HALF.toFixed(1)})/${WORLD.toFixed(1)}; float inside=step(0.,huv.x)*step(huv.x,1.)*step(0.,huv.y)*step(huv.y,1.);
     float depth=mix(45.,max(0.,-(texture2D(hmTex,clamp(huv,0.,1.)).r*100.-60.)),inside)+h0*.15;
@@ -430,13 +444,15 @@ const water = new T.Mesh(new T.PlaneGeometry(16000, 16000, 120, 120).rotateX(-Ma
     col+=vec3(.75,.95,.9)*cs*(1.-smoothstep(.4,7.,depth))*smoothstep(0.,.5,depth)*max(sunDir.y,0.)*.55;
     vec3 R=reflect(-V,n); float sd=max(dot(R,sunDir),0.);
     col=mix(col,skyCol,fr*.7)+vec3(1.,.8,.6)*(pow(sd,220.)*7.+pow(sd,14.)*.1);
-    float cap=smoothstep(1.25,1.6,h0)*.25*smoothstep(3.,12.,depth); col+=vec3(cap);
+    /* white horses: torn, lacy foam only on the steep crests, and gone with distance before it can turn into blobs */
+    float dw=length(vW-camPos), lace=nse(p*.9+time*.25)*nse(p*2.3-time*.2), cap=smoothstep(1.05,1.75,h0)*smoothstep(.22,.5,lace)*smoothstep(3.,12.,depth)*(1.-smoothstep(140.,420.,dw)); col=mix(col,vec3(.85,.93,.96),cap*.6);
+    col+=skyCol*.1*smoothstep(-.4,1.4,h0)*(1.-fr)*vec3(.4,1.,.9); /* light through the wave tops */
     float n1=nse(vW.xz*.25+time*.2);
     float shore=(1.-smoothstep(0.,1.4+n1*.8,depth))*(.55+.45*n1);
     float wave=smoothstep(.72,.98,sin(depth*1.5-time*1.7+n1*2.5))*(1.-smoothstep(1.,7.,depth))*smoothstep(.2,.9,depth);
     col=mix(col,vec3(.92,.96,.97),clamp(shore+wave*.75,0.,1.));
     float d=length(vW-camPos); float f=(1.-exp(-fogD*fogD*d*d*.55))*.85;
-    vec3 haze=mix(fogColor,vec3(.16,.3,.45),.55);
+    col*=1.-.72*night; vec3 haze=mix(fogColor,vec3(.16,.3,.45),.5*(1.-night));
     float a=mix(.42,1.,smoothstep(0.,7.,depth))+shore*.5; gl_FragColor=vec4(mix(col,haze,f),clamp(a,0.,1.)); ${OUT} }`
 }));
 water.material.transparent = true; water.renderOrder = 1; scene.add(water);
@@ -448,7 +464,7 @@ const shaftMat = new T.ShaderMaterial({
   transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false,
   vertexShader: `varying float vY; varying float vE; varying vec3 vW; uniform float time; void main(){ vY=position.y; vec3 n=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); vE=abs(dot(n,normalize(-mv.xyz))); vW=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*mv; }`,
   fragmentShader: `uniform float time,strength; uniform vec3 color; varying float vY; varying float vE; varying vec3 vW; ${GLSL_NOISE}
-  void main(){ float t=vY+.5; float a=pow(sin(3.14159*clamp(t,0.,1.)),1.4)*pow(vE,2.2)*strength*(0.55+.45*nse(vec2(vW.x*.02+time*.15,vW.z*.02))); gl_FragColor=vec4(color*a,1.); ${OUT} }`
+  void main(){ float t=vY+.5; float a=pow(max(sin(3.14159*clamp(t,0.,1.)),0.),1.4)*pow(max(vE,0.),2.2)*strength*(0.55+.45*nse(vec2(vW.x*.02+time*.15,vW.z*.02))); gl_FragColor=vec4(color*a,1.); ${OUT} }`
 });
 const shaftGeo = new T.CylinderGeometry(0.42, 1, 1, 20, 1, true);
 const shafts = [];

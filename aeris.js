@@ -15,7 +15,7 @@ const AERIS = { falls: [], spray: [], domeT: 0, beacons: [] };
     white: std(0xe2e2dc, 0.6, 0.1), glass: std(0x6f8faa, 0.15, 0.85, { map: facadeTex, emissiveMap: facadeLit, emissive: 0xcfe8ff, emissiveIntensity: 1 }),
     gold: std(0xd9a23a, 0.25, 0.95, { map: facadeTex, emissiveMap: facadeLit, emissive: 0xffd28a, emissiveIntensity: 0.7 }),
     seat: std(0x3a4a6a, 0.8, 0.1), pitch: std(0x2f6a2a, 0.95, 0), track: std(0x9a4a32, 0.95, 0),
-    rib: basic(new T.Color(1.2, 1.6, 3.4)), purple: std(0x6a2aa8, 0.3, 0.2, { emissive: 0x7a2cff, emissiveIntensity: 0.9, transparent: true, opacity: 0.88 }),
+    chalk: std(0xe9ece6, 0.9, 0), rib: basic(new T.Color(0.55, 0.8, 1.35)), purple: std(0x6a2aa8, 0.3, 0.2, { emissive: 0x7a2cff, emissiveIntensity: 0.9, transparent: true, opacity: 0.88 }),
     pglow: basic(new T.Color(2.4, 0.9, 3.6)), red: std(0x9a1f1a, 0.8, 0.05, { side: T.DoubleSide }), olive: std(0x4a5236, 0.85, 0.2),
     tarmac: std(0x2a2b2d, 0.95, 0.02), stripe: basic(new T.Color(1.6, 1.6, 1.4)), orange: std(0xc77d2a, 0.6, 0.5), rust: std(0x7a4a30, 0.85, 0.3),
     wood: std(0x7a5a3a, 0.9, 0), palm: std(0x2e6a2a, 0.9, 0, { side: T.DoubleSide }), sand: std(0xcab48a, 0.98, 0),
@@ -34,7 +34,10 @@ const AERIS = { falls: [], spray: [], domeT: 0, beacons: [] };
   { const S = DIST('canal'), x = S.x, z = S.z, y = gy(x, z), b = bucket(); clearArea(x, z, 120, 120);
     const prof = [[52, 0], [52, 18], [50, 21], [36, 9], [34, 1.2]]; /* outer wall up to the rim, seating down to the pitch */
     b.add('conc', lathe([[52, 0], [52, 18], [50.5, 18.5]], 40).translate(x, y, z)); b.add('seat', lathe([[50, 18.5], [36, 8], [34, 1.2]], 40).translate(x, y, z));
-    b.add('pitch', new T.CircleGeometry(34, 32).rotateX(-Math.PI / 2).translate(x, y + 0.8, z)); b.add('track', new T.RingGeometry(26, 33.5, 32).rotateX(-Math.PI / 2).translate(x, y + 0.85, z));
+    b.add('pitch', new T.CircleGeometry(34, 32).rotateX(-Math.PI / 2).translate(x, y + 0.07, z)); b.add('track', new T.RingGeometry(26, 33.5, 32).rotateX(-Math.PI / 2).translate(x, y + 0.11, z));
+    { const L = (g, px, pz) => b.add('chalk', g.rotateX(-Math.PI / 2).translate(x + px, y + 0.13, z + pz)); /* chalk: centre circle and spot, halfway line, the boundary, two penalty boxes */
+      L(new T.RingGeometry(5.8, 6, 40), 0, 0); L(new T.CircleGeometry(0.3, 12), 0, 0); L(new T.PlaneGeometry(0.2, 34), 0, 0); L(new T.RingGeometry(25.3, 25.55, 64), 0, 0);
+      for (const s of [-1, 1]) { L(new T.PlaneGeometry(0.2, 14), s * 14, 0); for (const t of [-1, 1]) L(new T.PlaneGeometry(6.4, 0.2), s * 17.1, t * 7); } }
     for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; b.add('rib', new T.TorusGeometry(46, 0.5, 4, 24, Math.PI * 0.62).rotateZ(Math.PI * 0.19).rotateY(a).translate(x, y + 18, z)); } /* the open roof: lit ribs over the bowl */
     for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.4, px = x + Math.cos(a) * 56, pz = z + Math.sin(a) * 56; b.add('steel', new T.CylinderGeometry(0.5, 0.7, 34, 6).translate(px, y + 17, pz)); b.add('lamp', new T.BoxGeometry(5, 2, 1).translate(px, y + 34, pz)); }
     bake(b, ['conc', 'seat']);
