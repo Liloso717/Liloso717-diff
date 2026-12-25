@@ -47,8 +47,13 @@ pushOut = function (p, r) {
 /* ---------- the look of it: doorways outside, a room round you inside ---------- */
 const ROOMV = { doors: null, n: -1, t: 0, shell: null, cur: null };
 {
+  /* a pair of glazed doors in a steel frame, a lit lobby behind the glass */
+  const DOOR_TEX = canvasTex(192, 192, (g, w, h) => { g.fillStyle = '#3a4048'; g.fillRect(0, 0, w, h); g.fillStyle = '#20262d'; g.fillRect(8, 8, w - 16, h - 8);
+    const gr = g.createLinearGradient(0, 40, 0, h); gr.addColorStop(0, '#f2c98a'); gr.addColorStop(0.45, '#b98a55'); gr.addColorStop(1, '#5b4632');
+    g.fillStyle = '#e9c48c'; g.fillRect(14, 14, w - 28, 22); for (const x of [14, 99]) { g.fillStyle = gr; g.fillRect(x, 42, 79, h - 56); g.fillStyle = 'rgba(215,235,255,.28)'; g.beginPath(); g.moveTo(x + 8, h - 14); g.lineTo(x + 44, 42); g.lineTo(x + 62, 42); g.lineTo(x + 26, h - 14); g.fill(); g.fillStyle = '#20262d'; g.fillRect(x, 116, 79, 7); }
+    g.fillStyle = '#d8dce0'; g.fillRect(86, 88, 4, 44); g.fillRect(102, 88, 4, 44); });
   const dg = new T.PlaneGeometry(ROOM.door * 2 - 0.4, ROOM.doorH).translate(0, ROOM.doorH / 2, 0);
-  ROOMV.doors = new T.InstancedMesh(dg, new T.MeshBasicMaterial({ color: 0x0a0b0d, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 3200);
+  ROOMV.doors = new T.InstancedMesh(dg, new T.MeshStandardMaterial({ map: DOOR_TEX, emissiveMap: DOOR_TEX, emissive: 0xffffff, emissiveIntensity: 0.22, roughness: 0.35, metalness: 0.15, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 3200);
   ROOMV.doors.count = 0; ROOMV.doors.frustumCulled = false; scene.add(ROOMV.doors);
   /* the room: walls and ceiling seen from inside, a floor, strip lights, the doorways glowing with daylight */
   const g = new T.Group(); g.visible = false; scene.add(g);
@@ -72,7 +77,7 @@ function updateRooms(dt) {
   if ((ROOMV.t -= dt) <= 0) { ROOMV.t = 1.5;
     const D = ROOMV.doors; let k = 0;
     for (const b of BUILDINGS) { if (!b.alive || !bEnter(b) || k > 3196) continue; const y = b.fl;
-      for (const [x, z, ry] of [[b.x, b.z1 + 0.06, 0], [b.x, b.z0 - 0.06, Math.PI], [b.x1 + 0.06, b.z, Math.PI / 2], [b.x0 - 0.06, b.z, -Math.PI / 2]]) { _m.compose(_v1.set(x, y, z), _q.setFromAxisAngle(UP, ry), _s.set(1, 1, 1)); D.setMatrixAt(k++, _m); } }
+      for (const [x, z, ry] of [[b.x, b.z1 + 0.06, 0], [b.x, b.z0 - 0.06, Math.PI], [b.x1 + 0.06, b.z, Math.PI / 2], [b.x0 - 0.06, b.z, -Math.PI / 2]]) { if (Math.abs(H(x + Math.sin(ry) * 1.5, z + Math.cos(ry) * 1.5) - y) > 1.6) continue; /* a door needs ground outside it: none hanging on a cliff */ _m.compose(_v1.set(x, y, z), _q.setFromAxisAngle(UP, ry), _s.set(1, 1, 1)); D.setMatrixAt(k++, _m); } }
     D.count = k; D.instanceMatrix.needsUpdate = true; }
   /* the room round the camera: checked as the frame is drawn, against the camera as it finally stands */
   if (!ROOMV.hooked && typeof POST !== 'undefined') { ROOMV.hooked = true; const _r = POST.render; POST.render = function (...a) { roomCam(); return _r.apply(this, a); }; }

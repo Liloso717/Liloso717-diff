@@ -49,6 +49,9 @@ float sfBump=0., sfRough=0., sfNear=0., sfSteep=0.;
     }
   #elif SURF == 4
     { float a=sfN(p*.9), b=sfN(p*3.1+4.), c=mix(.5,sfN(p*11.),sfNear); dc*=(.68+a*.4)*(.8+b*.34)*(.86+c*.26); float moss=smoothstep(.55,.95,gn.y)*smoothstep(.42,.7,sfN(p*.6+9.)); dc=mix(dc,vec3(.13,.19,.07)*(.7+c*.6),moss*.75); diffuseColor.rgb=dc; sfBump+=(a*.16+b*.07+c*.02)*mid; sfRough=.05; } /* boulders: rough, pitted, mossy on top */
+  #elif SURF == 5
+    if(green>.4){ float cl=sfN(p*2.7)*.55+sfN(p*6.1+3.)*.45, lf=mix(.5,sfN(p*17.),sfNear); dc*=(.55+cl*.8)*(.82+lf*.36)*(1.+big*.3); dc=mix(dc,dc*vec3(1.35,1.1,.6),smoothstep(.6,.85,sfN(p*.9+11.))*.5); sfBump+=cl*.05*mid; diffuseColor.rgb=dc; } /* leaves: clumps of light and dark, a few turning */
+    else { diffuseColor.rgb=dc*(1.+big*.3)*(1.+(mix(.5,sfN(p*7.),sfNear)-.5)*.24); sfRough=big*.15; }
   #else
     diffuseColor.rgb*=(1.+big*.3)*(1.+(mix(.5,sfN(p*7.),sfNear)-.5)*.2); sfRough=big*.15;
   #endif
@@ -70,7 +73,7 @@ function remasterMark(inst2) {
   const moving = new Set(), add = o => o.traverse(c => { if (c.material) for (const m of [].concat(c.material)) moving.add(m); });
   for (const e of ENTS) if (e.obj) add(e.obj); for (const c of CIV) add(c.m); for (const t in SQT.cars) if (SQT.cars[t].obj) add(SQT.cars[t].obj);
   const mark = (m, k) => { if (!m.defines) m.defines = {}; if (m.defines.SURF) return; m.defines.SURF = k; m.needsUpdate = true; REMASTER.n++; };
-  mark(terrain.material, 3); scene.updateMatrixWorld(true);
+  mark(terrain.material, 3); for (const t of SCN.tiles) mark(t.m.material, 5); if (TREE_CROWNS) mark(TREE_CROWNS.material, 5); scene.updateMatrixWorld(true);
   /* instanced things that are rewritten as they move: crowds, robots, cargo, debris. The rest (containers, crates, trees) stand still */
   const INST_MOVING = new Set([CIVM, RESM, WS.cargo, orbDebris, CARS, ...REMASTER.moved]); scene.traverse(o => { if (o.isInstancedMesh && o.count === 0) INST_MOVING.add(o); });
   scene.traverse(o => {

@@ -33,7 +33,7 @@ const POST = (() => {
     tn.normal.repeat.set(260, 260); terrain.material.normalMap = tn.normal; terrain.material.normalScale = new T.Vector2(0.9, 0.9); terrain.material.roughness = 0.92; terrain.material.needsUpdate = true;
   } catch (e) { /* optional */ }
 
-  const Q = { ultra: { pr: Math.min(window.devicePixelRatio || 1, 2), shadow: 4096, rays: true, msaa: true, sb: 190, lod: 1.35, ao: 16, env: 128 }, balanced: { pr: Math.min(window.devicePixelRatio || 1, 1.75), shadow: 2048, rays: true, msaa: true, sb: 160, lod: 1, ao: 8, env: 96 }, performance: { pr: Math.min(window.devicePixelRatio || 1, 2.25) /* phones now render at up to 2.25x (was 1.4x); the PERF governor in fun.js lowers it live if the frame rate drops */, shadow: 1536, rays: false, msaa: true /* edge smoothing on phones too: stair-stepped edges were a large part of the blocky look */, sb: 130, lod: 0.7, ao: 0, env: 64 } };
+  const Q = { ultra: { pr: Math.min(window.devicePixelRatio || 1, 2), shadow: 4096, rays: true, msaa: true, sb: 190, lod: 1.35, ao: 16, env: 128 }, balanced: { pr: Math.min(window.devicePixelRatio || 1, 1.75), shadow: 2048, rays: true, msaa: true, sb: 160, lod: 1, ao: 8, env: 96 }, performance: { pr: Math.min(window.devicePixelRatio || 1, 2.25) /* phones now render at up to 2.25x (was 1.4x); the PERF governor in fun.js lowers it live if the frame rate drops */, shadow: 1536, rays: false, msaa: true /* edge smoothing on phones too: stair-stepped edges were a large part of the blocky look */, sb: 130, lod: 0.7, ao: 6, aoDiv: 3, env: 64 } };
   let prMul = 1; // dynamic resolution from the frame-time governor
   let quality = LOW_END ? 'performance' : 'balanced'; try { quality = localStorage.getItem('im-gfx') || quality; } catch (e) { /* storage blocked */ }
   if (!Q[quality]) quality = 'balanced';
@@ -95,7 +95,7 @@ const POST = (() => {
     vec3 vpos(vec2 uv, float z){ return vec3((uv.x * 2. - 1.) * z / P00, (uv.y * 2. - 1.) * z / P11, -z); }
     void main(){
       float z = vz(vUv);
-      if (z > cf * 0.92) { gl_FragColor = vec4(1.); return; }               /* sky and the far plane stay open */
+      if (z > 240.) { gl_FragColor = vec4(1.); return; }               /* sky and the far plane stay open */
       vec3 P = vpos(vUv, z), Px = vpos(vUv + vec2(1. / res.x, 0.), vz(vUv + vec2(1. / res.x, 0.))), Py = vpos(vUv + vec2(0., 1. / res.y), vz(vUv + vec2(0., 1. / res.y)));
       vec3 N = normalize(cross(Px - P, Py - P));
       float ang = fract(sin(dot(vUv * res, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831, ca = cos(ang), sa = sin(ang);
@@ -109,7 +109,7 @@ const POST = (() => {
         float ndv = max(dot(N, d / max(len, 1e-4)) - 0.035, 0.);
         occ += ndv * smoothstep(radius * 2.2, radius * 0.35, len);          /* only near geometry occludes */
       }
-      gl_FragColor = vec4(vec4(clamp(1. - occ / float(taps) * strength, 0., 1.)).rgb, 1.);
+      gl_FragColor = vec4(vec4(clamp(1. - occ / float(taps) * strength * (1. - smoothstep(90., 235., z)), 0., 1.)).rgb, 1.);
     }`.replace(/AO_TAPS/g, String(AO_TAPS)), { tDepth: { value: null }, uvs: { value: new T.Vector2(1, 1) }, res: { value: new T.Vector2(1, 1) }, P00: { value: 1 }, P11: { value: 1 }, cn: { value: 0.1 }, cf: { value: 1000 }, radius: { value: 0.9 }, strength: { value: 1.25 }, taps: { value: 8 } });
   /* the occlusion blur is separable: two 1D depth-aware passes of five taps, where one 5x5 pass would cost fifty
      texture fetches a pixel for the same picture */
@@ -133,18 +133,19 @@ const POST = (() => {
     if (aoRT) { aoRT.dispose(); aoBlurRT.dispose(); aoRT = aoBlurRT = null; }
     if (depthTex) { depthTex.dispose(); depthTex = null; }
     const wantAO = gl2 && !safe && q.ao > 0;
-    if (wantAO) { /* a depth texture rules out MSAA, and buys occlusion, soft particles and depth-aware AA instead */
-      sceneRT = new T.WebGLRenderTarget(W, Hh, { type, format: T.RGBAFormat });
+    const lite = !!q.aoDiv, dv = q.aoDiv || 2;
+    if (wantAO) { /* phones keep MSAA and read the resolved depth afterwards; the larger presets give MSAA up for soft particles and depth-aware AA */
+      sceneRT = new T.WebGLRenderTarget(W, Hh, { type, format: T.RGBAFormat, samples: lite && q.msaa ? 4 : 0 });
       depthTex = new T.DepthTexture(W, Hh); depthTex.type = T.UnsignedIntType; depthTex.format = T.DepthFormat; depthTex.minFilter = T.NearestFilter; depthTex.magFilter = T.NearestFilter; sceneRT.depthTexture = depthTex;
-      aoRT = mkRT(Math.max(1, W >> 1), Math.max(1, Hh >> 1)); aoBlurRT = mkRT(Math.max(1, W >> 1), Math.max(1, Hh >> 1));
+      aoRT = mkRT(Math.max(1, W / dv | 0), Math.max(1, Hh / dv | 0)); aoBlurRT = mkRT(aoRT.width, aoRT.height);
     } else sceneRT = gl2 && q.msaa && !safe ? new T.WebGLRenderTarget(W, Hh, { type, format: T.RGBAFormat, samples: 4 }) : new T.WebGLRenderTarget(W, Hh, { type, format: T.RGBAFormat });
     mips = []; ups = []; let w = W >> 1, h = Hh >> 1; for (let i = 0; i < 6; i++) { mips.push(mkRT(Math.max(1, w), Math.max(1, h))); ups.push(mkRT(Math.max(1, w), Math.max(1, h))); w >>= 1; h >>= 1; }
     raysRT = mkRT(Math.max(1, W >> 2), Math.max(1, Hh >> 2));
     if (lumRT) { lumRT.dispose(); for (const r of adRT) r.dispose(); } lumRT = mkRT(1, 1); adRT = [mkRT(1, 1), mkRT(1, 1)]; adFirst = true; /* re-made with the targets so a format fallback covers them too */
-    compM.uniforms.res.value.set(W, Hh); compM.uniforms.aoK.value = wantAO ? 0.85 : 0;
-    ssaoM.uniforms.taps.value = q.ao || 8; ssaoM.uniforms.res.value.set(Math.max(1, W >> 1), Math.max(1, Hh >> 1));
-    aoBlurM.uniforms.px.value.set(2 / Math.max(1, W), 2 / Math.max(1, Hh)); /* one step in half-resolution pixels */
-    SOFT.depth.value = wantAO ? depthTex : SOFT.fb; SOFT.on.value = wantAO ? 1 : 0; SOFT.res.value.set(W, Hh);
+    compM.uniforms.res.value.set(W, Hh); compM.uniforms.aoK.value = wantAO ? (lite ? 0.8 : 0.85) : 0;
+    ssaoM.uniforms.taps.value = q.ao || 8; ssaoM.uniforms.res.value.set(Math.max(1, W / dv | 0), Math.max(1, Hh / dv | 0));
+    aoBlurM.uniforms.px.value.set(dv / Math.max(1, W), dv / Math.max(1, Hh)); /* one step in half-resolution pixels */
+    SOFT.depth.value = wantAO && !lite ? depthTex : SOFT.fb; SOFT.on.value = wantAO && !lite ? 1 : 0; SOFT.res.value.set(W, Hh);
     if (sun.shadow.mapSize.x !== q.shadow) { sun.shadow.mapSize.set(q.shadow, q.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
     const c = sun.shadow.camera; c.left = c.bottom = -q.sb; c.right = c.top = q.sb; c.updateProjectionMatrix();
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
