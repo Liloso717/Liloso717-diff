@@ -429,25 +429,17 @@ function shootBullet(src, from, tgt, acc, dmg) {
   snd('rifle', from, 0.35);
 }
 
-/* ---------------- hover tank ---------------- */
+/* ---------------- battle tank (the model is in tank.js) ---------------- */
 class Tank extends Ent {
   constructor(team) {
     super('tank', team); this.maxHp = this.hp = 900; this.radius = 4; this.aimOff = 1.8; this.cull = 6; this.bulletMul = 0.06;
-    const M = MAT[team]; const r = new T.Group();
-    const hull = new T.Mesh(new T.BoxGeometry(5.6, 1.8, 8.4), M.armor); hull.position.y = 1.6; hull.castShadow = true; r.add(hull);
-    const nose = new T.Mesh(new T.BoxGeometry(5.2, 1.2, 2.4), M.dark); nose.position.set(0, 1.4, 4.6); nose.rotation.x = 0.4; r.add(nose);
-    const skirt = new T.Mesh(new T.BoxGeometry(6, 0.6, 8.8), M.dark); skirt.position.y = 0.8; r.add(skirt);
-    const glowP = new T.Mesh(new T.PlaneGeometry(5, 8).rotateX(Math.PI / 2), M.add); glowP.position.y = 0.45; r.add(glowP);
-    const tur = new T.Group(); tur.position.y = 2.9; r.add(tur);
-    const th = new T.Mesh(new T.BoxGeometry(3.4, 1.3, 3.8), M.armor); th.castShadow = true; tur.add(th);
-    const bar = new T.Mesh(new T.CylinderGeometry(0.22, 0.28, 5.5, 8).rotateX(Math.PI / 2), MAT_GUN); bar.position.set(0, 0.1, 4.4); tur.add(bar);
-    const eye = new T.Mesh(new T.BoxGeometry(1.6, 0.2, 0.1), M.glow); eye.position.set(0, 0.35, 1.95); tur.add(eye);
+    const { root: r, body, tur, hull, gun } = buildTankModel(team); this.body = body; this.hull = hull; this.gun = gun; this.rc = 0;
     this.tur = tur; this.obj = r; this.yaw = 0; this.cool = rand(1, 3); this.coax = 0; this.think = 0; this.goal = new V3(); this.goalT = 0; this.detourT = 0; this.stuckT = 0; this.lastPos = new V3();
   }
   spawnAt(p) { this.pos.set(p.x, groundY(p.x, p.z) + 0.6, p.z); this.yaw = this.team === 1 ? Math.PI : 0; this.lastPos.copy(this.pos); }
-  die(src) { fxExplosion(_v1.copy(this.pos).setY(this.pos.y + 2), 3); this.deadT = 0; SPAWNER.queue('tank', this.team, 35); if (Math.random() < 0.6) startTumble(this, _v2.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)), 6, 0.9); else addEmitter(this.pos.clone().setY(this.pos.y + 2), 1.8, 40); }
+  die(src) { fxExplosion(_v1.copy(this.pos).setY(this.pos.y + 2), 3); tankWreck(this); this.deadT = 0; SPAWNER.queue('tank', this.team, 35); if (Math.random() < 0.6) startTumble(this, _v2.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)), 6, 0.9); else addEmitter(this.pos.clone().setY(this.pos.y + 2), 1.8, 40); }
   update(dt) {
-    if (!this.alive) { this.deadT += dt; if (this.tumble) tumbleStep(this, dt, 4.5); else this.obj.position.y = this.pos.y - Math.min(0.6, this.deadT); if (this.deadT > 30) this.remove = true; return; }
+    if (!this.alive) { this.deadT += dt; if (this.tumble) tumbleStep(this, dt, 4.5); else this.obj.position.y = this.pos.y - Math.min(0.12, this.deadT); if (this.deadT > 30) this.remove = true; return; }
     this.think -= dt; this.goalT -= dt;
     if (this.think <= 0) { this.think = 0.6; this.target = findTarget(this, 240, isGroundVeh) || findTarget(this, 160, e => e.kind === 'soldier'); if (this.goalT <= 0 || this.pos.distanceTo(this.goal) < 12) { const cp = pickObjective(this.team, this.pos); this.goalCP = cp; this.goal.set(cp.x + rand(-30, 30), 0, cp.z + rand(-30, 30)); this.goalT = rand(20, 40); } }
     if (this.target && !this.target.alive) this.target = null;
@@ -460,17 +452,17 @@ class Tank extends Ent {
     if (H(nx, nz) > 0.5) { this.pos.x = nx; this.pos.z = nz; } else { this.detourT = 2; this.detourA = this.yaw + Math.PI * 0.6; }
     pushOut(this.pos, 4); this.pos.x = clamp(this.pos.x, -BOUND, BOUND); this.pos.z = clamp(this.pos.z, -BOUND, BOUND);
     this.stuckT += dt; if (this.stuckT > 3) { if (speed > 1 && this.pos.distanceTo(this.lastPos) < 3) { this.detourT = 3; this.detourA = this.yaw + rand(1.5, 4.5); } this.lastPos.copy(this.pos); this.stuckT = 0; }
-    const gy = groundY(this.pos.x, this.pos.z); this.pos.y = lerp(this.pos.y, gy + 0.6 + Math.sin(TIME * 2 + this.pos.x) * 0.15, Math.min(1, dt * 5));
+    const gy = groundY(this.pos.x, this.pos.z); this.pos.y = lerp(this.pos.y, gy + 0.6, Math.min(1, dt * 8));
     const pitch = Math.atan2(H(this.pos.x + Math.sin(this.yaw) * 4, this.pos.z + Math.cos(this.yaw) * 4) - H(this.pos.x - Math.sin(this.yaw) * 4, this.pos.z - Math.cos(this.yaw) * 4), 8);
     this.obj.position.copy(this.pos); this.obj.rotation.set(-pitch, this.yaw, 0, 'YXZ');
-    if (speed > 2 && Math.random() < 0.5) fxDust(_v1.set(this.pos.x - Math.sin(this.yaw) * 4, gy, this.pos.z - Math.cos(this.yaw) * 4), 1, 2.5, 3);
+    tankRecoil(this, dt); if (speed > 2 && Math.random() < 0.4) { const sd = Math.random() < 0.5 ? 2.1 : -2.1; fxDust(_v1.set(this.pos.x - Math.sin(this.yaw) * 4 + Math.cos(this.yaw) * sd, gy, this.pos.z - Math.cos(this.yaw) * 4 - Math.sin(this.yaw) * sd), 1, 1.8, 3); } /* off the back of each track */
     if (this.target) {
       const tw = Math.atan2(this.target.pos.x - this.pos.x, this.target.pos.z - this.pos.z) - this.yaw;
       this.tur.rotation.y = angLerp(this.tur.rotation.y, tw, 2 * dt);
       this.cool -= dt; this.coax -= dt;
       if (this.cool <= 0 && Math.abs(angDiff(this.tur.rotation.y, tw)) < 0.1) {
-        this.cool = rand(3, 4.5); const a = this.yaw + this.tur.rotation.y;
-        _v1.set(this.pos.x + Math.sin(a) * 7, this.pos.y + 3, this.pos.z + Math.cos(a) * 7); this.target.aim(_v2).add(randDir(_v3).multiplyScalar(this.pos.distanceTo(this.target.pos) * 0.02));
+        this.cool = rand(3, 4.5); this.rc = 1; const a = this.yaw + this.tur.rotation.y;
+        _v1.set(this.pos.x + Math.sin(a) * 7, this.pos.y + 2.55, this.pos.z + Math.cos(a) * 7); this.target.aim(_v2).add(randDir(_v3).multiplyScalar(this.pos.distanceTo(this.target.pos) * 0.02));
         fireProj({ from: _v1, to: _v2, speed: 220, kind: 'shell', team: this.team, src: this, dmg: 320, splash: 6, w: 0.5, len: 6, color: TEAM[this.team].laser, fx: 1.6 });
         fxMuzzle(_v1, [4, 3, 2]); FXS.spawn(_v1.x, _v1.y, _v1.z, 0, 1, 0, 1.5, 2, 6, 0.3, 0.28, 0.25, 0.4, 0.38, 0.35, 0.6, 1, 0.5); snd('heavy', _v1, 0.8); flashLight(_v1, 3, 25, 0.12, TEAM[this.team].hex);
       }
