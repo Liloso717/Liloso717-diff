@@ -17,6 +17,14 @@
 float sfH(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float sfN(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(sfH(i),sfH(i+vec2(1.,0.)),f.x),mix(sfH(i+vec2(0.,1.)),sfH(i+vec2(1.,1.)),f.x),f.y); }
 float sfBump=0., sfRough=0., sfNear=0., sfSteep=0.;
+#if SURF != 1
+uniform mediump sampler2DArray surfTex;
+/* photo surface: rgb = colour relative to its average (1 = leave the paint alone), a = height 0..1. up close one tile, far off a bigger turned one, so the repeat never shows */
+vec4 sfT(float l, vec2 q, vec2 gx, vec2 gy, float far){
+  vec4 a=textureGrad(surfTex,vec3(q,l),gx,gy); vec2 r=vec2(q.x*.8-q.y*.6,q.x*.6+q.y*.8)*.19+.37; vec4 b=textureGrad(surfTex,vec3(r,l),gx*.19,gy*.19);
+  a.rgb*=a.rgb*4.; b.rgb*=b.rgb*4.; vec4 o=vec4(mix(a.rgb*mix(vec3(1.),b.rgb,.45),b.rgb,far),mix(a.a,b.a,far)); o.rgb=mix(vec3(dot(o.rgb,vec3(.3,.59,.11))),o.rgb,.55); return o; }
+vec4 sfS(float l, vec2 q, vec2 gx, vec2 gy){ vec4 a=textureGrad(surfTex,vec3(q,l),gx,gy); a.rgb*=a.rgb*4.; a.rgb=mix(vec3(dot(a.rgb,vec3(.3,.59,.11))),a.rgb,.55); return a; }
+#endif
 #endif`;
   C.color_fragment += `
 #ifdef SURF
@@ -25,33 +33,49 @@ float sfBump=0., sfRough=0., sfNear=0., sfSteep=0.;
   mat3 vr=mat3(viewMatrix); vec3 w=cameraPosition-vViewPosition*vr, gx=cross(dFdx(vViewPosition),dFdy(vViewPosition)); float gln=length(gx); vec3 gn=gln>1e-12?(gx/gln)*vr:vec3(0.,1.,0.), an=abs(gn);
   vec2 p=an.y>.7?w.xz:(an.x>an.z?w.zy:w.xy);
   vec3 dc=diffuseColor.rgb; float mx=max(dc.r,dc.b), green=smoothstep(1.12,1.45,dc.g/max(mx,.002));
-  float big=sfN(p*.11)*.6+sfN(p*.37+7.)*.4-.5;
+  float big=sfN(p*.11)*.6+sfN(p*.37+7.)*.4-.5, far=smoothstep(22.,90.,sd);
+  vec3 wx=dFdx(w), wy=dFdy(w); vec2 px=an.y>.7?wx.xz:(an.x>an.z?wx.zy:wx.xy), py=an.y>.7?wy.xz:(an.x>an.z?wy.zy:wy.xy);
   #if SURF == 3
     gn=normalize(vNormal)*vr; an=abs(gn);
     /* the ground: grass where it is green, bare rock where it is steep */
     float st=smoothstep(.8,.62,an.y+(sfN(w.xz*.2)-.5)*.12); sfSteep=st;
-    float clump=sfN(w.xz*1.3)*.6+sfN(w.xz*3.7)*.4, blade=mix(.5,sfN(w.xz*vec2(17.,13.)),sfNear);
     { float gy=smoothstep(.9,1.12,dc.g/max(dc.r,.002)); dc=mix(dc*1.12,vec3(.62,1.,.36)*dot(dc,vec3(.3,.55,.15))*(1.75+big*.5),gy*.8); green=max(green,gy); } /* soil that leans green carries real grass */
-    vec3 flat_=dc*(1.+big*.55)*(1.+(clump-.5)*.35*mid); flat_=mix(flat_,flat_*vec3(1.05,1.22,.72)*(.72+blade*.62),green*(1.-st)*.9);
-    if(st>.01){ vec2 q=an.x>an.z?w.zy:w.xy; float warp=sfN(q*vec2(.02,.03))*2.4, lay=sfN(vec2(q.x*.012,q.y*.3+warp)), thin=sfN(vec2(q.x*.05+3.,q.y*1.1+warp*2.)), rill=sfN(vec2(q.x*.42+warp,q.y*.035)), gr=mix(.5,sfN(q*2.6),mid);
-      vec3 rock=mix(vec3(.20,.15,.115),vec3(.46,.35,.25),lay); rock=mix(rock,vec3(.33,.31,.30),smoothstep(.45,.8,sfN(q*.03+20.))*.65); rock*=(.8+thin*.3)*(.82+gr*.36)*(1.-smoothstep(.5,.95,rill)*.3);
-      flat_=mix(flat_,rock,st); sfBump+=st*(lay*.3+thin*.16-smoothstep(.5,.85,rill)*.4+gr*.12)*mid; }
-    diffuseColor.rgb=flat_; sfBump+=(1.-st)*(clump*.05+blade*.03)*mid; sfRough=.05;
+    vec3 flat_=dc*(1.+big*.45);
+    if(st<.99){
+      float hi=max(dc.r,max(dc.g,dc.b)), sat=(hi-min(dc.r,min(dc.g,dc.b)))/max(hi,.002), paved=(1.-smoothstep(.06,.16,sat))*(1.-smoothstep(.45,.6,hi)), beach=smoothstep(5.,2.,w.y)*(1.-paved);
+      vec4 so=sfT(paved>.5?9.:(beach>.5?4.:1.),w.xz*.2,wx.xz*.2,wy.xz*.2,far), gr=sfT(0.,w.xz*.31,wx.xz*.31,wy.xz*.31,far);
+      float gk=smoothstep(.38,.62,green*(1.-paved)+(gr.a-so.a)*.45); /* blades stand over the soil where the two meet */
+      vec3 tx=mix(so.rgb,gr.rgb*vec3(1.,1.12,.8)*(.62+gr.a*.76),gk); flat_*=mix(vec3(1.),tx,.92); sfBump+=(1.-st)*mix(so.a*mix(.075,.02,paved),gr.a*.085,gk)*(1.-far); sfRough=.05;
+    }
+    if(st>.01){ bool ax=an.x>an.z; vec2 q=ax?w.zy:w.xy, qx=ax?wx.zy:wx.xy, qy=ax?wy.zy:wy.xy; float warp=sfN(q*vec2(.02,.03))*2.4, lay=sfN(vec2(q.x*.012,q.y*.3+warp));
+      /* cut strata up close, big weathered faces from afar. Both upright planes are blended, so a corner never flips from one to the other */
+      float kx=smoothstep(.38,.62,an.x/max(an.x+an.z,.001)), cf=smoothstep(28.,150.,sd);
+      vec4 cl=mix(sfS(2.,vec2(w.x,-w.y)*.085,vec2(wx.x,-wx.y)*.085,vec2(wy.x,-wy.y)*.085),sfS(2.,vec2(w.z,-w.y)*.085,vec2(wx.z,-wx.y)*.085,vec2(wy.z,-wy.y)*.085),kx);
+      vec4 rk=mix(sfS(3.,w.yx*.0137,wx.yx*.0137,wy.yx*.0137),sfS(3.,w.yz*.0137+.4,wx.yz*.0137,wy.yz*.0137),kx);
+      vec3 rock=mix(vec3(.21,.155,.115),vec3(.44,.34,.25),lay); rock=mix(rock,vec3(.33,.31,.30),smoothstep(.45,.8,sfN(q*.03+20.))*.65);
+      rock*=mix(cl.rgb*(.72+cl.a*.5),vec3(1.),cf*.82)*mix(vec3(1.),rk.rgb*(.8+rk.a*.4),.75+cf*.35);
+      flat_=mix(flat_,rock,st); sfBump+=st*(cl.a*.55*(1.-cf)+rk.a*1.1)*mid; }
+    diffuseColor.rgb=flat_;
   #elif SURF == 2
     if(green>.5&&an.y>.7){ /* turf: mown bands, clumps, blades, worn patches */
-      float band=step(.5,fract(w.x/7.))*2.-1., blade=mix(.5,sfN(w.xz*vec2(23.,17.)),sfNear), clump=sfN(w.xz*1.7), worn=smoothstep(.66,.84,sfN(w.xz*.21+3.));
-      dc*=(1.+band*.09)*(.7+blade*.6)*(.86+clump*.28)*(1.+big*.3); dc=mix(dc,vec3(.20,.17,.09)*(.7+blade*.6),worn*.45); sfBump+=blade*.05+clump*.04; diffuseColor.rgb=dc;
+      float band=step(.5,fract(w.x/7.))*2.-1.; vec4 gr=sfT(0.,w.xz*.36,wx.xz*.36,wy.xz*.36,far); float blade=gr.a, clump=.5, worn=smoothstep(.66,.84,sfN(w.xz*.21+3.));
+      dc*=(1.+band*.09)*(.7+blade*.6)*mix(vec3(1.),gr.rgb,.8)*(1.+big*.3); dc=mix(dc,vec3(.20,.17,.09)*(.7+blade*.6),worn*.45); sfBump+=blade*.05+clump*.04; diffuseColor.rgb=dc;
     } else {
-      float grain=mix(.5,sfN(p*9.),sfNear), pits=mix(.5,sfN(p*31.),sfNear); dc*=(1.+big*.34)*(1.+(grain-.5)*.16)*(1.+(pits-.5)*.1);
+      vec4 co=sfT(5.,p*.3,px*.3,py*.3,far); float grain=co.a, pits=.5; dc*=(1.+big*.3)*mix(vec3(1.),co.rgb,.85);
       if(an.y<.7){ float run=sfN(vec2(p.x*1.5,p.y*.11+3.))*sfN(vec2(p.x*.31,p.y*.05)); dc*=1.-smoothstep(.22,.6,run)*.3*mid; /* rain streaks */ }
       vec2 cell=an.y<.7?vec2(3.6,2.8):vec2(4.2), g=abs(fract(p/cell+.5)-.5)*cell, fw=fwidth(p)*.9+.018; float seam=(1.-min(smoothstep(0.,fw.x,g.x),smoothstep(0.,fw.y,g.y)))*(1.-smoothstep(45.,130.,sd)); if(an.y>.7) seam*=1.-smoothstep(.12,.3,(max(mx,dc.g)-min(dc.r,min(dc.g,dc.b)))/max(max(mx,dc.g),.002)); /* paving has joints, earth does not */
-      dc*=(1.-seam*.42)*(.95+.1*sfH(floor(p/cell+.5))); sfBump+=grain*.018+pits*.008-seam*.03; sfRough=big*.22+(grain-.5)*.15+seam*.2; diffuseColor.rgb=dc;
+      dc*=(1.-seam*.42)*(.95+.1*sfH(floor(p/cell+.5))); sfBump+=grain*.022*(1.-far)-seam*.03; sfRough=big*.22+(grain-.5)*.15+seam*.2; diffuseColor.rgb=dc;
     }
   #elif SURF == 4
-    { float a=sfN(p*.9), b=sfN(p*3.1+4.), c=mix(.5,sfN(p*11.),sfNear); dc*=(.68+a*.4)*(.8+b*.34)*(.86+c*.26); float moss=smoothstep(.55,.95,gn.y)*smoothstep(.42,.7,sfN(p*.6+9.)); dc=mix(dc,vec3(.13,.19,.07)*(.7+c*.6),moss*.75); diffuseColor.rgb=dc; sfBump+=(a*.16+b*.07+c*.02)*mid; sfRough=.05; } /* boulders: rough, pitted, mossy on top */
+    { vec4 rk=sfT(3.,p*.27,px*.27,py*.27,far*.6); float a=sfN(p*.9), c=rk.a; dc*=(.75+a*.4)*mix(vec3(1.),rk.rgb,1.15)*(.75+c*.5); float moss=smoothstep(.55,.95,gn.y)*smoothstep(.42,.7,sfN(p*.6+9.)); dc=mix(dc,vec3(.13,.19,.07)*(.7+c*.6),moss*.75); diffuseColor.rgb=dc; sfBump+=(a*.14+c*.16)*mid; sfRough=.05; } /* boulders: rough, pitted, mossy on top */
   #elif SURF == 5
-    if(green>.4){ float cl=sfN(p*2.7)*.55+sfN(p*6.1+3.)*.45, lf=mix(.5,sfN(p*17.),sfNear); dc*=(.55+cl*.8)*(.82+lf*.36)*(1.+big*.3); dc=mix(dc,dc*vec3(1.35,1.1,.6),smoothstep(.6,.85,sfN(p*.9+11.))*.5); sfBump+=cl*.05*mid; diffuseColor.rgb=dc; } /* leaves: clumps of light and dark, a few turning */
-    else { diffuseColor.rgb=dc*(1.+big*.3)*(1.+(mix(.5,sfN(p*7.),sfNear)-.5)*.24); sfRough=big*.15; }
+    if(green>.4){ float cl=sfN(p*2.7)*.55+sfN(p*6.1+3.)*.45, lf; vec4 le=sfS(6.,p*.42,px*.42,py*.42); lf=le.a; dc*=(.55+cl*.8)*mix(vec3(1.),vec3(dot(le.rgb,vec3(.33)))*(.7+lf*.6),(1.-far*.6)*.8)*(1.+big*.3); dc=mix(dc,dc*vec3(1.35,1.1,.6),smoothstep(.6,.85,sfN(p*.9+11.))*.5); sfBump+=cl*.05*mid+lf*.04*sfNear; diffuseColor.rgb=dc; } /* leaves: clumps of light and dark, a few turning */
+    else { vec4 bk=sfS(10.,p*.55,px*.55,py*.55); diffuseColor.rgb=dc*(1.+big*.3)*mix(vec3(1.),bk.rgb,.9)*(.7+bk.a*.6); sfBump+=bk.a*.05*sfNear; sfRough=.1; }
+  #elif SURF == 6 || SURF == 7
+    { /* roofs: tiles or slates laid down the slope, whichever way it faces */
+      vec3 dn=gn*gn.y-vec3(0.,1.,0.); float dl=length(dn); if(dl>.05){ dn/=dl; } else dn=vec3(1.,0.,0.); vec3 ac=cross(dn,gn); vec2 k=vec2(SURF==6?.26:.24);
+      vec4 rf=sfS(SURF==6?7.:8.,vec2(dot(w,ac),dot(w,dn))*k,vec2(dot(wx,ac),dot(wx,dn))*k,vec2(dot(wy,ac),dot(wy,dn))*k);
+      diffuseColor.rgb=dc*(1.+big*.3)*mix(vec3(1.),rf.rgb,.95)*(.7+rf.a*.6); sfBump+=rf.a*(SURF==6?.09:.04)*(1.-smoothstep(30.,110.,sd)); sfRough=.05; }
   #else
     diffuseColor.rgb*=(1.+big*.3)*(1.+(mix(.5,sfN(p*7.),sfNear)-.5)*.2); sfRough=big*.15;
   #endif
@@ -68,12 +92,29 @@ roughnessFactor=clamp(roughnessFactor+sfRough,.06,1.);
   vec3 gd=sign(dt)*(dFdx(sfBump)*r1+dFdy(sfBump)*r2)/max(abs(dt),1e-12); if(abs(dt)>1e-11) normal=normalize(normal-clamp(gd,vec3(-.9),vec3(.9))); }
 #endif`;
 }
+/* the photo surfaces: one texture with twelve layers. Until surfdata.js has arrived it is a single neutral grey, which changes nothing */
+const SURFTEX = new T.DataArrayTexture(new Uint8Array(12 * 4).fill(128), 1, 1, 12); SURFTEX.wrapS = SURFTEX.wrapT = T.RepeatWrapping; SURFTEX.magFilter = T.LinearFilter; SURFTEX.minFilter = T.LinearMipmapLinearFilter; SURFTEX.generateMipmaps = true; SURFTEX.needsUpdate = true;
+SURFTEX.clone = () => SURFTEX; /* every material shares the one copy */
+for (const k of ['standard', 'physical']) T.ShaderLib[k].uniforms.surfTex = { value: SURFTEX };
+window.surfDataReady = async function () {
+  try {
+    const N = 512, out = new Uint8Array(N * N * 4 * 12), cv = document.createElement('canvas'); cv.width = cv.height = N * 2; const c = cv.getContext('2d', { willReadFrequently: true });
+    const read = async n => { const im = new Image(); im.src = SURF_JPG[n]; await im.decode(); c.drawImage(im, 0, 0); return c.getImageData(0, 0, N * 2, N * 2).data; };
+    for (let s = 0; s < 3; s++) {
+      const a = await read('surf' + s), h = await read('surfh' + s);
+      for (let q = 0; q < 4; q++) for (let y = 0; y < N; y++) { let i = ((y + (q >> 1) * N) * N * 2 + (q & 1) * N) * 4, o = ((s * 4 + q) * N * N + y * N) * 4; for (let x = 0; x < N; x++, i += 4, o += 4) { out[o] = a[i]; out[o + 1] = a[i + 1]; out[o + 2] = a[i + 2]; out[o + 3] = h[i]; } }
+      await new Promise(r => setTimeout(r, 0));
+    }
+    SURFTEX.dispose(); SURFTEX.image = { data: out, width: N, height: N, depth: 12 }; SURFTEX.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); SURFTEX.needsUpdate = true; REMASTER.photo = true; window.SURF_JPG = null;
+  } catch (e) { console.warn('photo surfaces skipped', e); }
+};
+{ const s = document.createElement('script'); s.src = 'surfdata.js'; s.async = true; document.head.appendChild(s); }
 const REMASTER = { n: 0, lit: new Set(), moved: new Set(), v: new Map() };
 function remasterMark(inst2) {
   const moving = new Set(), add = o => o.traverse(c => { if (c.material) for (const m of [].concat(c.material)) moving.add(m); });
   for (const e of ENTS) if (e.obj) add(e.obj); for (const c of CIV) add(c.m); for (const t in SQT.cars) if (SQT.cars[t].obj) add(SQT.cars[t].obj);
   const mark = (m, k) => { if (!m.defines) m.defines = {}; if (m.defines.SURF) return; m.defines.SURF = k; m.needsUpdate = true; REMASTER.n++; };
-  mark(terrain.material, 3); for (const t of SCN.tiles) mark(t.m.material, 5); if (TREE_CROWNS) mark(TREE_CROWNS.material, 5); scene.updateMatrixWorld(true);
+  mark(ARCH_MAT.rtile, 6); mark(ARCH_MAT.rslate, 7); mark(terrain.material, 3); for (const t of SCN.tiles) mark(t.m.material, 5); if (TREE_CROWNS) mark(TREE_CROWNS.material, 5); scene.updateMatrixWorld(true);
   /* instanced things that are rewritten as they move: crowds, robots, cargo, debris. The rest (containers, crates, trees) stand still */
   const INST_MOVING = new Set([CIVM, RESM, WS.cargo, orbDebris, CARS, ...REMASTER.moved]); scene.traverse(o => { if (o.isInstancedMesh && o.count === 0) INST_MOVING.add(o); });
   scene.traverse(o => {

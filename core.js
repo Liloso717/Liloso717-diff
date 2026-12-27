@@ -339,6 +339,9 @@ let terrain;
     c = c.map(v => v * (0.92 + n2 * 0.16));
     col[k * 3] = c[0]; col[k * 3 + 1] = c[1]; col[k * 3 + 2] = c[2];
   }
+  { /* cut each square along its flatter diagonal: a cliff running corner to corner is then a smooth face, not saw teeth */
+    const I = g.index.array, N1 = GRID + 1;
+    for (let iy = 0; iy < GRID; iy++) for (let ix = 0; ix < GRID; ix++) { const a = ix + N1 * iy, b = a + N1, c = b + 1, d = a + 1; if (Math.abs(HM[a] - HM[c]) < Math.abs(HM[b] - HM[d])) { const q = (iy * GRID + ix) * 6; I[q] = a; I[q + 1] = b; I[q + 2] = c; I[q + 3] = a; I[q + 4] = c; I[q + 5] = d; } } }
   g.setAttribute('color', new T.BufferAttribute(col, 3)); g.computeVertexNormals();
   const gt = grainTex.clone(); gt.needsUpdate = true; gt.repeat.set(260, 260);
   const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0, map: gt });

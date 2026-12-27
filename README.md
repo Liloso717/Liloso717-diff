@@ -10,3 +10,7 @@ On a phone, open the page and use "Add to Home Screen" for a full-screen install
     python3 -m http.server 8000
 
 then visit http://localhost:8000 .
+
+## Texture credits
+
+Ground, rock, concrete, bark, leaf and roof photos: [Poly Haven](https://polyhaven.com), CC0 (public domain). Packed sheets are in `tex/`; the game loads them from `surfdata.js`.
