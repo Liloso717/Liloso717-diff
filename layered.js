@@ -35,7 +35,51 @@ function layGable(w, d, rise, y, ox, oz, mono) {
   tri(A, Bq, R2); tri(A, R2, R1); tri(C, D, R1); tri(C, R1, R2); tri(Bq, C, R2); tri(D, A, R1);
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g;
 }
+/* ---------- small buildings: the same seven layers as a real house ----------
+   Five floors squeezed into ten metres read as a stack of boards, so anything under 20 m is built at true storey height:
+   1 a dark plinth, 2 a stone base course, 3 the ground storey, 4 a string course in the house's accent colour, 5 the
+   storeys above (each with its own course), 6 the cornice and eaves, 7 a pitched roof with real gable walls, or hipped.
+   Solid walls carry framed windows with sills, shutters and lintels; corners have quoins or posts; some get a balcony,
+   dormers, a bay window or a porch. Doors stand in the middle of each side (interiors.js), so windows keep clear of them. */
+[['w0', 0xb3a78f], ['w1', 0xa9aca8], ['w2', 0x8f9a80], ['w3', 0xa5684c], ['w4', 0x76889a], ['w5', 0xb08a4e], ['w6', 0x7c5a3e]].forEach(([k, c]) => { ARCH_MAT[k] = std(c, 0.92, 0.02, { side: T.DoubleSide }); });
+ARCH_MAT.pane = std(0x24384a, 0.16, 0.55); ARCH_MAT.paneLit = std(0x2c3c48, 0.2, 0.45, { emissive: 0xffb45a, emissiveIntensity: 0.08 }); ARCH_MAT.white = std(0xbab6ac, 0.8, 0.02); ARCH_MAT.stone = std(0x6d6a64, 0.95, 0.02);
+const layHouse = B => B.h < 20 && Math.max(B.w, B.d) < 40;
+function layeredHouse(B) {
+  B.lay = true; const w = B.w, d = B.d, h = B.h, b = bucket(), g = new T.Group(), rn = n => layHash(B, 40 + n), bx = (ww, hh, dd, x, y, z) => new T.BoxGeometry(ww, hh, dd).translate(x, y + hh / 2, z);
+  const wall = 'w' + ((rn(0) * 7) | 0), acc = ['tred', 'tblue', 'tgreen', 'torange', 'copper', 'charcoal', 'timber'][(rn(1) * 7) | 0], timber = wall === 'w0' && rn(2) < 0.5, F = Math.min(1.1, h * 0.12), C = 0.45, n = clamp(Math.round((h - F - C) / 3.6), 1, 5), sh = (h - F - C) / n;
+  b.add('s_charcoal', bx(w + 0.5, F * 0.6, d + 0.5, 0, 0, 0)); b.add('stone', bx(w + 0.24, F * 0.4 + 0.5, d + 0.24, 0, F * 0.6, 0)); /* 1, 2 */
+  b.add(wall, bx(w, h - F, d, 0, F, 0)); /* 3, 5: one solid body, so there is no gap to see through */
+  const side = (f, u, y, ww, hh, out, th, key) => { /* a piece on a face: f 0 front 1 back 2 right 3 left, u along it, out from it */ const o = (f < 2 ? d : w) / 2 + out; b.add(key, f < 2 ? bx(ww, hh, th, u, y, f ? -o : o) : bx(th, hh, ww, f === 2 ? o : -o, y, u)); };
+  for (let k = 1; k < n; k++) { b.add('white', bx(w + 0.3, 0.2, d + 0.3, 0, F + sh * k - 0.1, 0)); b.add('s_' + acc, bx(w + 0.18, 0.16, d + 0.18, 0, F + sh * k - 0.26, 0)); } /* 4 */
+  for (const x of [-1, 1]) for (const z of [-1, 1]) { if (timber) b.add('timber', bx(0.42, h - F - 0.2, 0.42, x * (w / 2 - 0.12), F, z * (d / 2 - 0.12))); else for (let y = F + 0.5, i = 0; y < h - C - 0.5; y += 0.62, i++) { const l = i & 1 ? 0.62 : 0.4, m = i & 1 ? 0.4 : 0.62; b.add('white', bx(l, 0.5, m, x * (w / 2 - l / 2 + 0.07), y, z * (d / 2 - m / 2 + 0.07))); } } /* posts or quoins */
+  const ww = 1.25, wh = Math.min(1.75, sh * 0.48), bal = n > 1 && rn(3) < 0.55 ? (rn(4) * 4) | 0 : -1;
+  const window_ = (f, u, y, lit) => { side(f, u, y - 0.12, ww + 0.34, wh + 0.24, 0.02, 0.1, 'white'); side(f, u, y, ww, wh, 0.05, 0.08, lit ? 'paneLit' : 'pane'); side(f, u, y, 0.07, wh, 0.09, 0.07, 'white'); side(f, u, y + wh * 0.6, ww, 0.07, 0.09, 0.07, 'white'); side(f, u, y - 0.2, ww + 0.6, 0.13, 0.14, 0.32, 'stone'); side(f, u, y + wh + 0.12, ww + 0.5, 0.16, 0.08, 0.2, 'stone');
+    if (rn(5) < 0.7) for (const e of [-1, 1]) { side(f, u + e * (ww / 2 + 0.44), y - 0.06, 0.52, wh + 0.12, 0.05, 0.09, 's_' + acc); for (let i = 1; i < 4; i++) side(f, u + e * (ww / 2 + 0.44), y + wh * i / 4, 0.4, 0.05, 0.1, 0.05, 'charcoal'); } };
+  const fl = Math.max(B.gy + 1, H(B.x, B.z)), hasDoor = f => Math.abs((f < 2 ? H(B.x, B.z + (f ? -1 : 1) * (d / 2 + 1.56)) : H(B.x + (f === 2 ? 1 : -1) * (w / 2 + 1.56), B.z)) - fl) <= 1.6; /* the rule interiors.js hangs its doors by */
+  for (let f = 0; f < 4; f++) { const door = hasDoor(f), L = f < 2 ? w : d, m = Math.max(1, Math.floor((L - 1.6) / 3.3)), st = (L - 1.2) / m;
+    for (let k = 0; k < n; k++) for (let i = 0; i < m; i++) { const u = -L / 2 + 0.6 + st * (i + 0.5); if (Math.abs(u) > L / 2 - 1.2 || (k === 0 && door && Math.abs(u) < ROOM_DOOR + ww / 2) || (k === 1 && f === bal && Math.abs(u) < 1)) continue; window_(f, u, F + sh * k + sh * 0.32, layHash(B, 60 + f * 31 + k * 7 + i) < 0.22); }
+    if (timber) for (let k = 1; k < n; k++) for (const e of [-1, 1]) side(f, e * (L / 2 - 1.05), F + sh * k + 0.1, 0.16, sh - 0.4, 0.03, 0.08, 'timber');
+    if (door) { side(f, 0, F + Math.min(sh - 0.5, 4), 4.3, 0.16, 0.65, 1.4, 's_' + acc); for (const e of [-1, 1]) side(f, e * 1.9, F + Math.min(sh - 0.5, 4) - 0.55, 0.12, 0.6, 0.35, 0.7, 'charcoal'); } /* a canopy on brackets over each door */
+  }
+  if (bal >= 0) { const y = F + sh + 0.05, D = 1.5; side(bal, 0, y - 0.1, 4.4, 0.2, D / 2, D, 'white'); side(bal, 0, y + 0.1, 1.7, 2.3, 0.05, 0.1, 'paneLit'); side(bal, 0, y + 0.1, 0.09, 2.3, 0.1, 0.08, 'white'); for (const e of [-1, 1]) side(bal, e * 0.95, y + 0.1, 0.16, 2.4, 0.06, 0.14, 'white'); side(bal, 0, y + 1.1, 4.4, 0.08, D - 0.05, 0.08, 'mull'); for (let i = 0; i <= 10; i++) side(bal, -2.15 + i * 0.43, y + 0.1, 0.045, 1, D - 0.05, 0.045, 'mull'); for (const e of [-1, 1]) side(bal, e * 2.16, y + 1.1, 0.07, 0.08, D / 2, D, 'mull'); }
+  /* 6, 7 */
+  b.add('white', bx(w + 0.5, C * 0.55, d + 0.5, 0, h - C, 0)); b.add('white', bx(w + 1.1, C * 0.45, d + 1.1, 0, h - C * 0.45, 0));
+  const al = w >= d, a = (al ? w : d) / 2, c = (al ? d : w) / 2, rise = Math.min(4.6, c * (0.55 + rn(6) * 0.3)), ov = 0.75, hip = rn(7) < 0.35 && a > c * 1.05, ra = hip ? Math.max(0.4, a - c * 0.9) : a + ov, P = [], v = (l, y, s) => al ? [l, y, s] : [s, y, -l], tri = (p, q, r) => P.push(...p, ...q, ...r), y0 = h, yo = h - 0.05, eo = c + ov, ao = hip ? a + ov : ra, tk = rn(8) < 0.6 ? 'rtile' : 'rslate', top = h + rise * eo / c * 0.96;
+  for (const s of [-1, 1]) { const p1 = v(-ao, yo, s * eo), p2 = v(ao, yo, s * eo), r1 = v(-ra, top, 0), r2 = v(ra, top, 0); if (s > 0) { tri(p1, p2, r2); tri(p1, r2, r1); } else { tri(p2, p1, r1); tri(p2, r1, r2); } }
+  if (hip) { tri(v(ao, yo, eo), v(ao, yo, -eo), v(ra, top, 0)); tri(v(-ao, yo, -eo), v(-ao, yo, eo), v(-ra, top, 0)); }
+  const geo = P2 => { const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(P2, 3)); q.computeVertexNormals(); return q; }; b.add(tk, geo(P.slice()));
+  if (!hip) { const G = [], gt = h + rise * 0.94; for (const e of [-1, 1]) { const p = v(e * a, y0, -c), q = v(e * a, y0, c), r = v(e * a, gt, 0); e > 0 ? G.push(...q, ...p, ...r) : G.push(...p, ...q, ...r); } b.add(wall, geo(G));
+    const fl = Math.hypot(eo, top - yo), an = Math.atan2(top - yo, eo); for (const e of [-1, 1]) for (const s of [-1, 1]) { const m = new T.BoxGeometry(0.12, 0.3, fl).rotateX(s * an).translate(e * (a + ov), (yo + top) / 2 - 0.1, s * eo / 2); if (!al) m.rotateY(Math.PI / 2); b.add('white', m); } /* barge boards down the gable */
+    if (rise > 2.2) for (const e of [-1, 1]) { const m = new T.CylinderGeometry(0.55, 0.55, 0.16, 16).rotateZ(Math.PI / 2).translate(e * (a + 0.04), h + rise * 0.36, 0), m2 = new T.CylinderGeometry(0.42, 0.42, 0.22, 16).rotateZ(Math.PI / 2).translate(e * (a + 0.04), h + rise * 0.36, 0); if (!al) { m.rotateY(Math.PI / 2); m2.rotateY(Math.PI / 2); } b.add('white', m); b.add('pane', m2); } } /* a round window under the ridge */
+  { const m = new T.BoxGeometry(ra * 2, 0.16, 0.34).translate(0, top, 0); if (!al) m.rotateY(Math.PI / 2); b.add('charcoal', m); }
+  if (rise > 2.4 && a > 5 && rn(9) < 0.6) for (const e of a > 8 ? [-0.45, 0.45] : [0]) for (const s of [-1, 1]) { /* dormers */ const l = e * a, t = 0.5, zz = s * eo * (1 - t), yy = yo + (top - yo) * t; const pc = (ww2, hh, dd, x, y, z, key) => { const m = new T.BoxGeometry(ww2, hh, dd).translate(x, y + hh / 2, z); if (!al) m.rotateY(Math.PI / 2); b.add(key, m); }; pc(1.7, 1.5, 1.9, l, yy - 0.5, zz - s * 0.2, wall); pc(1.05, 0.95, 0.1, l, yy - 0.12, zz + s * 0.77, 'paneLit'); pc(1.3, 0.1, 0.16, l, yy - 0.22, zz + s * 0.79, 'white'); pc(0.07, 0.95, 0.14, l, yy - 0.12, zz + s * 0.79, 'white'); pc(2.1, 0.16, 2.4, l, yy + 1, zz - s * 0.15, 'charcoal'); }
+  { const x = al ? a * 0.5 : c * 0.45, z = al ? c * 0.45 : a * 0.5, ct = top + 0.9; b.add('w3', bx(0.95, ct - h, 0.75, x, h, z)); b.add('stone', bx(1.2, 0.18, 1, x, ct, z)); for (const e of [-0.22, 0.22]) b.add('w3', new T.CylinderGeometry(0.13, 0.16, 0.5, 8).translate(x + e, ct + 0.42, z)); }
+  for (const k of Object.keys(b)) { if (k === 'add' || !b[k].length) continue; const keep = k[0] === 'w' || k[0] === 'r' || k.startsWith('s_') || k.startsWith('pane'), mesh = new T.Mesh(mergeGeos(b[k]), ARCH_MAT[k]); mesh.castShadow = k[0] === 'w' || k[0] === 'r'; mesh.receiveShadow = true; mesh.userData.keep = keep; g.add(mesh); }
+  return g;
+}
+const ROOM_DOOR = 1.9;
 function layeredTower(B) {
+  if (layHouse(B)) return layeredHouse(B);
   B.lay = true; const w = B.w, d = B.d, h = B.h, b = bucket(), g = new T.Group(), bx = (ww, hh, dd, x, y, z) => new T.BoxGeometry(ww, hh, dd).translate(x, y + hh / 2, z); /* y is the underside */
   const cyl = (r, hh, x, y, z, seg = 10, r2) => new T.CylinderGeometry(r2 === undefined ? r : r2, r, hh, seg).translate(x, y + hh / 2, z), tube = (r, hh, x, y, z, r2) => new T.CylinderGeometry(r2 === undefined ? r : r2, r, hh, 8, 1, true).translate(x, y + hh / 2, z); /* tube: no end caps, for columns whose ends are buried */
   const pool = h >= 40 ? LAY_DESIGNS : ['punched', 'stack', 'slab', 'step']; let design = pool[(layHash(B, 1) * pool.length) | 0];

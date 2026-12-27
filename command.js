@@ -20,7 +20,7 @@ function cmdSlot(ft, i, out) { // tight block formation: four abreast, 2.4 m apa
 }
 function cmdRecruit(ft, p) {
   const s = new Soldier(1); s.cmd = ft; s.spawnAt(p); s.name = `${ft.id} ${ft.m.length + 1}`; if ((CMD.rec = (CMD.rec || 0) + 1) % 5 === 0) s.wpn = 'laser'; /* weapons by class: eight rifles to two lasers */
-  const mk = new T.Mesh(CMD_MARK, ft.mat); mk.position.y = 2.35; s.obj.add(mk); ft.m.push(s); addEnt(s); return s;
+  const mk = new T.Mesh(CMD_MARK, ft.mat); mk.position.y = 2.35; mk.scale.setScalar(0.72); s.cmdMk = mk; s.obj.add(mk); ft.m.push(s); addEnt(s); return s;
 }
 function cmdSetup() {
   for (const ft of CMD.teams) { ft.m = []; ft.mode = 'follow'; const h = HQ[1]; ft.anchor.set(h.x + ft.off[0] * 2, 0, h.z - 30 - ft.off[1]); ft.yaw = 0; for (let i = 0; i < ft.size; i++) cmdRecruit(ft, cmdSlot(ft, i, new V3())); }
@@ -67,6 +67,7 @@ function cmdThink(s) {
   if (s.revTgt && s.revTgt.pos.distanceTo(ft.anchor) > 35) { if (s.revTgt.reviver === s) s.revTgt.reviver = null; s.revTgt = null; }
 }
 function updateCommand(dt) {
+  for (const ft of CMD.teams) for (const s of ft.m) if (s.cmdMk) s.cmdMk.visible = !s.mount; /* no arrows over a squad sitting in a truck */
   const pe = PLAYER.ent, ground = pe && pe.alive && GAME.state === 'play' && pe.kind !== 'fighter';
   CMD.load.clear(); for (const ft of CMD.teams) for (const m of ft.m) if (m.target) CMD.load.set(m.target, (CMD.load.get(m.target) || 0) + 1);
   const hurt = ground && pe.hp < pe.maxHp * 0.5;

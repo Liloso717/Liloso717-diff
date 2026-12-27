@@ -239,3 +239,4 @@ remasterMark(false);
     if (slow > 8) { off = true; REMASTER.lite = true; scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) if (m && m.defines && m.defines.SURF && m !== terrain.material) { delete m.defines.SURF; m.needsUpdate = true; } }); }
   };
 }
+ARCH_MAT.paneLit.userData.dayLit = 0.8; REMASTER.lit.add(ARCH_MAT.paneLit); /* house windows: glass by day, lamplight after dark */

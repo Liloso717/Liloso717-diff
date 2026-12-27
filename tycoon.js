@@ -9,6 +9,7 @@
    (The buildings themselves get bright accent colours in layered.js.)
    All of it is seven instanced meshes for the whole island, set out once at load: nothing runs per frame. It is
    scenery only: you walk and shoot through it. Left bare: landmarks, headquarters, anything at the water's edge. */
+const PLOT_TREES = [];
 (function tycoonScenery() {
   const level = b => { const h = H(b.x, b.z), ex = b.w / 2 + 3, ez = b.d / 2 + 3; for (const [a, c] of [[-ex, -ez], [ex, -ez], [-ex, ez], [ex, ez]]) { const q = H(b.x + a, b.z + c); if (Math.abs(q - h) > 1.3 || q < 0.8) return false; } return true; }; /* a plot needs level ground: none on hillsides or at the shore */
   const L = BUILDINGS.filter(b => b.lay && b.alive && H(b.x, b.z) > 1.2 && level(b)), n = L.length; if (!n) return;
@@ -16,8 +17,6 @@
   const mk = (geo, mat, count, shadow) => { const m = new T.InstancedMesh(geo, mat, count); m.count = 0; m.frustumCulled = false; m.castShadow = !!shadow; m.receiveShadow = true; scene.add(m); return m; };
   const box = new T.BoxGeometry(1, 1, 1), hbox = rbox(1, 1, 1, 0.3, 3); /* hedges and beds have rounded shoulders */
   const pad = mk(box, std(0x7c7c7c, 0.95, 0), n), kerb = mk(box, basic(0xbdbdbd), n * 4), hedge = mk(hbox, std(0x8a8a8a, 0.9, 0), n * 4, true), bed = mk(hbox, std(0x9a9a9a, 0.85, 0), n * 2); /* greys: they scale the colours down so the sun does not bleach them */
-  const lump = (() => { const q = new T.IcosahedronGeometry(1, 2), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453, k = 1 + (v - Math.floor(v) - 0.5) * 0.3 + Math.sin(x * 4) * Math.sin(z * 4) * 0.1; p.setXYZ(i, x * k, y * k * 0.9, z * k); } return q; })(); /* a clipped but living crown, not a ball */
-  const trunk = mk(new T.CylinderGeometry(0.1, 0.24, 1, 8), std(0x6b4a2c, 0.9, 0), n * 4, true), crown = mk(lump, std(0x8a8a8a, 0.85, 0), n * 4, true);
   const pole = mk(new T.CylinderGeometry(0.07, 0.09, 1, 6), std(0x2a2d31, 0.6, 0.6), n * 2), bulb = mk(new T.SphereGeometry(0.26, 8, 6), basic(new T.Color(2.6, 2.1, 1.3)), n * 2);
   const put = (m, x, y, z, sx, sy, sz, hex, ry) => { q.setFromEuler(E.set(0, ry || 0, 0)); M.compose(p.set(x, y, z), q, s.set(sx, sy, sz)); m.setMatrixAt(m.count, M); if (hex !== undefined) m.setColorAt(m.count, col.setHex(hex)); m.count++; };
   const PADS = [0xbfe3b4, 0xb9dcef, 0xf1e2b6, 0xf3c9d2, 0xd6cdf0, 0xc8ecd9], KERB = [0xff5a4a, 0x3d9bff, 0xffc93a, 0x45d06a, 0xff8a2e, 0xa96bff], FLOWERS = [0xe8473f, 0xf2c230, 0xf08ab8, 0x9a62d8, 0xf28a2e], GREENS = [0x4fae4a, 0x3f9a45, 0x62bf52, 0x2f8a4a];
@@ -29,10 +28,10 @@
     if (hw > 1.5) for (const z of [z0 + 0.9, z1 - 0.9]) for (const e of [-1, 1]) put(hedge, b.x + e * (2.5 + hw / 2), g + 0.55, z, hw, 0.9, 0.8, 0x2f7d3a);
     for (const e of [-1, 1]) put(bed, b.x + e * 2.2, g + 0.3, z1 - 2, 1.6, 0.36, 1.1, FLOWERS[(rnd(b, 2 + e) * 5) | 0]);
     let t = 0; for (const [cx, cz] of [[x0 + 1.1, z0 + 1.1], [x1 - 1.1, z0 + 1.1], [x0 + 1.1, z1 - 1.1], [x1 - 1.1, z1 - 1.1]]) { const r = 1.1 + rnd(b, 6 + t) * 0.7, th = 1.6 + rnd(b, 10 + t) * 1.2; t++;
-      put(trunk, cx, g + th / 2, cz, 1, th, 1); put(crown, cx, g + th + r * 0.7, cz, r, r, r, GREENS[(rnd(b, 14 + t) * 4) | 0], rnd(b, 18 + t) * 6); }
+      PLOT_TREES.push([cx, g, cz, r * 1.15, th, GREENS[(rnd(b, 14 + t) * 4) | 0]]); } /* planted with the rest of the trees, below */
     for (const e of [-1, 1]) { put(pole, b.x + e * 3.4, g + 1.7, z1 + 0.1, 1, 3.4, 1); put(bulb, b.x + e * 3.4, g + 3.5, z1 + 0.1, 1, 1, 1); }
   }
-  for (const m of [pad, kerb, hedge, bed, trunk, crown, pole, bulb]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+  for (const m of [pad, kerb, hedge, bed, pole, bulb]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 })();
 
 /* ===================== tycoon scenery, part two: the land between the plots =====================
@@ -50,7 +49,7 @@
    second. It is scenery: you walk and shoot through it. */
 const SCN = { tiles: [], t: 0, N: 4 };
 (function tycoonLand() {
-  const N = SCN.N, TS = BOUND * 2 / N, acc = []; for (let i = 0; i < N * N; i++) acc.push({ P: [], Nn: [], C: [], I: [] });
+  const N = SCN.N, TS = BOUND * 2 / N, acc = [], lacc = [], tl = (x, z) => clamp(((x + BOUND) / TS) | 0, 0, N - 1) + clamp(((z + BOUND) / TS) | 0, 0, N - 1) * N, LC = new T.Color(), lc = (hex, k) => LC.setHex(hex).multiplyScalar(0.62 * k); /* lacc: the leaves (trees.js) */ for (let i = 0; i < N * N; i++) { acc.push({ P: [], Nn: [], C: [], I: [] }); lacc.push(folAcc()); }
   const tmpl = g => { const gi = g.index ? g : g; if (!gi.attributes.normal) gi.computeVertexNormals(); return { p: gi.attributes.position.array, n: gi.attributes.normal.array, i: gi.index ? gi.index.array : null, c: gi.attributes.position.count }; };
   /* shapes with triangles in them, not boxes: foliage is a smooth-shaded, lumpy ball (every one pushed out of round differently); rocks are faceted and knocked out of true; grass is blades; trunks taper; conifers droop */
   const blades = (() => { const P = []; for (let k = 0; k < 6; k++) { const a = k * 1.05 + 0.3, r = 0.12 + (k % 3) * 0.1, bx = Math.cos(a) * r, bz = Math.sin(a) * r, w = 0.07, lean = 0.25 + (k % 2) * 0.2, hgt = 0.7 + (k % 3) * 0.15; P.push(bx - Math.sin(a) * w, 0, bz + Math.cos(a) * w, bx + Math.sin(a) * w, 0, bz - Math.cos(a) * w, bx + Math.cos(a) * lean, hgt, bz + Math.sin(a) * lean); }
@@ -77,13 +76,15 @@ const SCN = { tiles: [], t: 0, N: 4 };
   const ok = (x, z, m) => { const h = H(x, z); if (h < 1.6 || Math.abs(H(x + 3, z) - h) > 1.1 || Math.abs(H(x, z + 3) - h) > 1.1) return false; if (road.has(rk(x, z)) || inB(x, z, m)) return false; if (deckAt(x, z, h + 40) || surfY(x, z, h + 30) > h + 0.6) return false; for (const t of ARMIES) if (Math.hypot(x - HQ[t].x, z - HQ[t].z) < 45) return false; return true; };
   const band = (x, z) => Math.sin(x * 0.011 + 1.3) + Math.sin(z * 0.013 - 0.7) + Math.sin((x + z) * 0.007) * 0.8; /* broad bands across the island decide what grows where */
   const GRASS = [0x5aa84a, 0x4c9a45, 0x68b552, 0x3f8c44], LEAF = [0x3f9a45, 0x2f8a4a, 0x4fae4a, 0x5cb85a, 0x2c7a40], PINE = [0x2a6e45, 0x256540, 0x33784a], STONE = [0x8d8f93, 0x7a7c80, 0xa0a09a], BLOOM = [0xe8473f, 0xf2c230, 0xf08ab8, 0x9a62d8, 0xffffff, 0xf28a2e];
-  const tree = (x, y, z) => { const conifer = band(x * 1.7, z * 1.7) > 0.4 ? rnd() < 0.75 : rnd() < 0.2, th = rr(1.6, 3), ry = rnd() * 6;
-    add(G.trunk, x, y, z, 0.42, th, 0.42, 0x6b4a2c, ry);
-    if (conifer) { const r = rr(1.5, 2.2), c = pk(PINE); add(G.cone, x, y + th * 0.6, z, r, r * 1.3, r, c, ry); add(G.cone, x, y + th * 0.6 + r * 0.85, z, r * 0.74, r * 1.25, r * 0.74, c, ry + 0.5, 0.08); add(G.cone, x, y + th * 0.6 + r * 1.65, z, r * 0.46, r * 1.2, r * 0.46, c, ry + 1.1, 0.16); } /* three drooping tiers */
-    else { const r = rr(1.5, 2.4), c = pk(LEAF); add(G.blob, x, y + th + r * 0.6, z, r, r * 0.85, r, c, ry); add(G.puff, x + r * 0.5, y + th + r * 1.1, z - r * 0.3, r * 0.62, r * 0.55, r * 0.62, c, ry + 1, 0.14); add(G.puff, x - r * 0.55, y + th + r * 0.75, z + r * 0.35, r * 0.6, r * 0.5, r * 0.6, c, ry + 2, -0.1);
-      add(G.trunk, x + 0.2, y + th * 0.8, z, 0.14, r * 0.9, 0.14, 0x6b4a2c, ry, 0); } }; /* a canopy of three masses and a limb showing between them */
-  const bush = (x, y, z) => { const r = rr(0.6, 1.1); add(G.puff, x, y + r * 0.45, z, r, r * 0.7, r, pk(LEAF), rnd() * 6, -0.08); };
-  const tuft = (x, y, z) => add(G.tuft, x, y, z, rr(1, 1.7), rr(0.8, 1.5), rr(1, 1.7), pk(GRASS), rnd() * 6, 0.1);
+  const plant = (x, y, z, conifer, r, th, hex, ry) => { /* trunk and limbs, then the leaves; remembered, so it can be knocked down */
+    const i = tl(x, z), A = acc[i], F = lacc[i], a0 = A.P.length / 3, f0 = F.P.length / 3, H2 = conifer ? r * 3.3 : r * 1.7;
+    if (conifer) { add(G.trunk, x, y - 0.15, z, 0.26, th * 0.4 + H2 * 0.92, 0.26, 0x4a3524, ry); folPine(F, x, y + th * 0.38, z, r, H2, lc(hex, 1), rnd); }
+    else { add(G.trunk, x, y - 0.15, z, 0.4, th + r * 0.7, 0.4, 0x6b4a2c, ry); for (let k = 0; k < 2; k++) { const q = ry + k * 2.6; add(G.trunk, x + cy(q) * r * 0.3, y + th * 0.85, z + sy(q) * r * 0.3, 0.13, r * 0.9, 0.13, 0x6b4a2c, q); } folCrown(F, x, y + th + r * 0.68, z, r, lc(hex, 1), rnd); }
+    folAdd({ x, y, z, h: th + H2, i, a0, a1: A.P.length / 3 - a0, f0, f1: F.P.length / 3 - f0, seg: null });
+  };
+  const tree = (x, y, z) => { const conifer = band(x * 1.7, z * 1.7) > 0.4 ? rnd() < 0.75 : rnd() < 0.2, th = rr(1.6, 3); plant(x, y, z, conifer, conifer ? rr(1.6, 2.3) : rr(1.7, 2.7), th, conifer ? pk(PINE) : pk(LEAF), rnd() * 6); };
+  const bush = (x, y, z) => folBush(lacc[tl(x, z)], x, y, z, rr(0.6, 1.1), lc(pk(LEAF), 0.95), rnd);
+  const tuft = (x, y, z) => folTuft(lacc[tl(x, z)], x, y, z, rr(0.45, 0.8), rr(0.6, 1.1), lc(pk(GRASS), 1.05), rnd() * 6);
   const rock = (x, y, z, k = 1) => { const r = rr(0.5, 1.2) * k; add(G.rock, x, y + r * 0.25, z, r, r * rr(0.5, 0.8), r * rr(0.7, 1.1), pk(STONE), rnd() * 6); };
   const flower = (x, y, z) => { add(G.cube, x, y, z, 0.06, 0.4, 0.06, 0x3f8c44); add(G.cube, x, y + 0.36, z, 0.26, 0.16, 0.26, pk(BLOOM), rnd() * 3); };
   const near = (x, z, r, f, n) => { for (let i = 0; i < n; i++) { const a = rnd() * 6.283, q = Math.sqrt(rnd()) * r, px = x + cy(a) * q, pz = z + sy(a) * q, h = H(px, pz); if (h > 1.4) f(px, h, pz); } };
@@ -103,11 +104,14 @@ const SCN = { tiles: [], t: 0, N: 4 };
       if (kerb >= 5) { kerb = 0; for (const s of [-1, 1]) { const x = b.x + nx * 4.5 * s, z = b.z + nz * 4.5 * s, h = H(x, z); if (h > 1.2 && Math.abs(h - b.y) < 1 && !inB(x, z, 0.5)) add(G.cube, x, h, z, 0.34, 0.22, 1.5, 0xcfcac0, ya); } }
       if (run >= 34) { run = 0; n++; const s = n & 1 ? 1 : -1, x = b.x + nx * 6.3 * s, z = b.z + nz * 6.3 * s, h = H(x, z); if (h < 1.4 || Math.abs(h - b.y) > 1 || inB(x, z, 1.5)) continue;
         if (n % 3 === 0) { add(G.cube, x, h + 0.42, z, 0.55, 0.1, 2, 0x9a6b3f, ya); add(G.cube, x - nx * 0.3 * s * -1, h + 0.5, z - nz * 0.3 * s * -1, 0.1, 0.5, 2, 0x9a6b3f, ya); for (const e of [-0.8, 0.8]) add(G.cube, x + sy(ya) * e, h, z + cy(ya) * e, 0.5, 0.42, 0.1, 0x2a2d31, ya); } /* a bench facing the road */
-        else if (n % 3 === 1) { add(G.cube, x, h, z, 1.5, 0.55, 1.5, 0xb9b2a4, ya); add(G.puff, x, h + 0.95, z, 0.8, 0.6, 0.8, pk(LEAF), ya); for (let k = 0; k < 3; k++) flower(x + rr(-0.5, 0.5), h + 0.55, z + rr(-0.5, 0.5)); } /* a planter */
+        else if (n % 3 === 1) { add(G.cube, x, h, z, 1.5, 0.55, 1.5, 0xb9b2a4, ya); folBush(lacc[tl(x, z)], x, h + 0.5, z, 0.8, lc(pk(LEAF), 1), rnd); for (let k = 0; k < 3; k++) flower(x + rr(-0.5, 0.5), h + 0.55, z + rr(-0.5, 0.5)); } /* a planter */
         else { add(G.cube, x, h, z, 0.5, 0.9, 0.5, 0x2f6f73, ya); add(G.cube, x, h + 0.9, z, 0.56, 0.08, 0.56, 0x24272b, ya); tuft(x + 1, H(x + 1, z), z); } } } } /* a bin */
-  const mat = std(0xffffff, 0.9, 0.02, { vertexColors: true, side: T.DoubleSide }); let tris = 0; /* double-sided for the grass blades */
+  for (const [x, y, z, r, th, hex] of PLOT_TREES) plant(x, y, z, false, r, th, hex, rnd() * 6);
+  const mat = std(0xffffff, 0.9, 0.02, { vertexColors: true, side: T.DoubleSide }), geo = []; let tris = 0; /* double-sided for the grass blades */
   for (let i = 0; i < N * N; i++) { const A = acc[i]; if (!A.P.length) continue; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(A.P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(A.Nn, 3)); g.setAttribute('color', new T.Float32BufferAttribute(A.C, 3)); g.setIndex(A.I); g.computeBoundingSphere();
-    const m = new T.Mesh(g, mat); m.receiveShadow = true; scene.add(m); SCN.tiles.push({ m, c: g.boundingSphere.center.clone(), r: g.boundingSphere.radius }); tris += A.I.length / 3; }
+    const m = new T.Mesh(g, mat); m.receiveShadow = true; scene.add(m); SCN.tiles.push({ m, c: g.boundingSphere.center.clone(), r: g.boundingSphere.radius }); tris += A.I.length / 3; geo[i] = [g]; }
+  for (let i = 0; i < N * N; i++) { const A = lacc[i]; if (!A.P.length) continue; const g = folGeo(A), m = new T.Mesh(g, FOL.mat); m.receiveShadow = true; m.castShadow = !LOW_END; scene.add(m); SCN.tiles.push({ m, c: g.boundingSphere.center.clone(), r: g.boundingSphere.radius }); tris += A.I.length / 3; (geo[i] = geo[i] || [])[1] = g; }
+  for (const e of FOL.list) { e.seg = [{ g: geo[e.i][0], a: e.a0, n: e.a1 }, { g: geo[e.i][1], a: e.f0, n: e.f1 }]; for (const s of e.seg) s.g.attributes.position.setUsage(T.DynamicDrawUsage); }
   SCN.tris = tris;
   const _uw = updateWorld; updateWorld = function (dt) { _uw(dt); if ((SCN.t -= dt) > 0) return; SCN.t = 0.5; const c = camera.position; for (const t of SCN.tiles) t.m.visible = c.distanceTo(t.c) < t.r + 520; };
 })();
