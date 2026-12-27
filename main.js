@@ -563,7 +563,7 @@ function frame(now) {
   const space = smooth(650, 1300, cy); skyU.space.value = space;
   const fd = FOG_D * (1 - smooth(450, 1150, cy) * 0.9) * (1 + WX.k * 1.8) * ZONE.fogMul * WEATHER.fogMul; scene.fog.density = fd; for (const u of [cloudU, waterU, FXA.mat.uniforms, FXS.mat.uniforms]) u.fogD.value = fd;
   cloudU.time.value = TIME; waterU.time.value = TIME; shaftMat.uniforms.time.value = TIME;
-  const fpp = (renderer.domElement.height / 2) / Math.tan(camera.fov * Math.PI / 360); FXA.mat.uniforms.scale.value = FXS.mat.uniforms.scale.value = fpp;
+  const fpp = (renderer.domElement.height / 2) / Math.tan(camera.fov * Math.PI / 360); FXA.mat.uniforms.scale.value = FXS.mat.uniforms.scale.value = fpp; FXS.mat.uniforms.night.value = skyU.night.value;
   const focus = (PLAYER.ent && PLAYER.ent.alive && GAME.state === 'play') ? PLAYER.ent.pos : camDir(_v1).multiplyScalar(60).add(camera.position);
   _v2.copy(focus); _v2.y = _v2.y > 600 ? _v2.y : Math.max(groundY(_v2.x, _v2.z), Math.min(_v2.y, 200));
   { const sc = sun.shadow.camera, tx = (sc.right - sc.left) / sun.shadow.mapSize.x; _v2.applyMatrix4(SHBi); _v2.x = Math.round(_v2.x / tx) * tx; _v2.y = Math.round(_v2.y / tx) * tx; _v2.applyMatrix4(SHB); }

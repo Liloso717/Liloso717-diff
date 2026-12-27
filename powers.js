@@ -225,19 +225,20 @@ function godHurt(p, radius, dmg) { explodeDamage(p, radius, dmg, PLAYER.ent, 1);
 const TOR_G = new T.CylinderGeometry(1.6, 13, 52, 18, 4, true);
 function castTornado(to) {
   if (GOD.tor) return; const p = to.clone(); p.y = groundY(p.x, p.z);
-  const m = new T.Mesh(TOR_G, basic(new T.Color(0.55, 0.6, 0.72), { transparent: true, opacity: 0.3, depthWrite: false, side: T.DoubleSide }));
+  const m = vfxFunnel(new T.Color(0.55, 0.6, 0.72));
   m.position.copy(p); m.position.y += 26; m.castShadow = false; scene.add(m);
   GOD.tor = { m, pos: p, t: 0, life: 16, dir: rand(0, 6.283), hitT: 0 };
   banner('Tornado', 'It walks where you sent it', 'var(--amber)'); comms('You', 'Tornado on the ground. Clear of it.', 'b'); snd('big', p, 0.9);
 }
 function tornadoTick(dt) {
   const W = GOD.tor; if (!W) return; W.t += dt;
-  if (W.t > W.life) { scene.remove(W.m); GOD.tor = null; return; }
+  if (W.t > W.life) { scene.remove(W.m); vfxOrbitEnd(W); GOD.tor = null; return; }
   W.dir += rand(-0.5, 0.5) * dt; const sp = 9;
   W.pos.x = clamp(W.pos.x + Math.sin(W.dir) * sp * dt, -BOUND, BOUND); W.pos.z = clamp(W.pos.z + Math.cos(W.dir) * sp * dt, -BOUND, BOUND);
   W.pos.y = groundY(W.pos.x, W.pos.z);
-  W.m.position.set(W.pos.x, W.pos.y + 26, W.pos.z); W.m.rotation.y += dt * 7; W.m.material.opacity = 0.3 * Math.min(1, (W.life - W.t) / 2);
-  for (let i = 0; i < 3; i++) { const a = Math.random() * 6.283, r = rand(2, 13); FXS.spawn(W.pos.x + Math.cos(a) * r, W.pos.y + rand(0, 40), W.pos.z + Math.sin(a) * r, -Math.sin(a) * 14, rand(6, 16), -Math.cos(a) * 14, rand(1.2, 2.4), 4, 12, 0.5, 0.48, 0.45, 0.42, 0.42, 0.44, 0.7, 0.2, 0.3); }
+  W.m.position.set(W.pos.x, W.pos.y + 26, W.pos.z); vfxOrbit(W, W.pos, 7, 40, Math.min(1, W.t / 2, (W.life - W.t) / 1.5), W.surf === 'water' ? 0 : 1); W.m.material.opacity = 0.3 * Math.min(1, (W.life - W.t) / 2);
+  for (let i = 0; i < 3; i++) { const a = Math.random() * 6.283, r = rand(2, 13); FXS.spawn(W.pos.x + Math.cos(a) * r, W.pos.y + rand(0, 40), W.pos.z + Math.sin(a) * r, -Math.sin(a) * 14, rand(6, 16), -Math.cos(a) * 14, rand(1.2, 2.4), 3, 9, 0.42, 0.38, 0.32, 0.42, 0.4, 0.38, 0.5, 0.2, 0.3); }
+  for (let i = 0; i < nfx(3); i++) { const a = Math.random() * 6.283, r = rand(3, 9), v = rand(12, 20); FXS.spawn(W.pos.x + Math.cos(a) * r, W.pos.y + rand(0.3, 2), W.pos.z + Math.sin(a) * r, -Math.sin(a) * v + Math.cos(a) * 5, rand(1, 6), Math.cos(a) * v + Math.sin(a) * 5, rand(0.8, 1.7), 2.5, 7, 0.34, 0.28, 0.21, 0.44, 0.38, 0.3, 0.8, 0.9, 0.5); } /* the skirt it tears off the ground */
   /* the cause: it drops out of a turning cloud, the funnel growing down from the cloud base over the first second */
   const fk = Math.min(1, W.t / 1.1); W.m.scale.y = Math.max(0.06, fk); W.m.position.y = W.pos.y + 52 - 26 * fk;
   if (W.t < 1.6) for (let i = 0; i < nfx(3); i++) { const a = Math.random() * 6.283, r = rand(10, 34); FXS.spawn(W.pos.x + Math.cos(a) * r, W.pos.y + 54, W.pos.z + Math.sin(a) * r, -Math.sin(a) * 16, 0, Math.cos(a) * 16, rand(1, 1.6), 8, 16, 0.32, 0.33, 0.37, 0.26, 0.27, 0.3, 0.7, 0.3, 0); }
@@ -265,14 +266,15 @@ function castComet(to) {
 }
 function cometTick(dt) {
   const C = GOD.comet; if (!C) return; C.t += dt; const k = Math.min(1, C.t / C.dur);
-  C.g.position.lerpVectors(C.from, C.to, k * k); C.head.rotation.x += dt * 3; C.head.rotation.z += dt * 2;
-  for (let i = 0; i < 4; i++) FXA.spawn(C.g.position.x + rand(-4, 4), C.g.position.y + rand(-4, 4), C.g.position.z + rand(-4, 4), rand(-6, 6), rand(2, 10), rand(-6, 6), rand(0.5, 1.2), 7, 2, 4, 1.8, 0.5, 1.4, 0.3, 0.05, 1, 0.5, 1.5);
+  _v4.copy(C.g.position); C.g.position.lerpVectors(C.from, C.to, k * k); C.head.rotation.x += dt * 3; C.head.rotation.z += dt * 2;
+  for (let i = 0, n = nfx(9); i < n; i++) FXS.spawn(lerp(_v4.x, C.g.position.x, i / n) + rand(-4, 4), lerp(_v4.y, C.g.position.y, i / n) + rand(-4, 4), lerp(_v4.z, C.g.position.z, i / n) + rand(-4, 4), rand(-5, 5), rand(4, 14), rand(-5, 5), rand(0.9, 2), 9, 24, 4.6, 1.7, 0.4, 0.07, 0.06, 0.05, 0.9, 0.5, 1); /* a tail of burning smoke across the sky */
+  for (let i = 0; i < 3; i++) FXA.spawn(C.g.position.x + rand(-4, 4), C.g.position.y + rand(-4, 4), C.g.position.z + rand(-4, 4), rand(-6, 6), rand(2, 10), rand(-6, 6), rand(0.5, 1.2), 7, 2, 4, 1.8, 0.5, 1.4, 0.3, 0.05, 1, 0.5, 1.5);
   /* the cause you can read from the ground: its shadow, a ring tightening on the mark, and the light growing as it comes */
   if ((C.warnT -= dt) <= 0) { C.warnT = 0.4 * (1 - k * 0.7); shockRing(C.to, 70 - 50 * k, 0.4, 0xff8a3a); flashLight(C.g.position, 6 + 20 * k, 400, 0.3, 0xffb070); }
   if (k < 1) return;
   const p = C.to; scene.remove(C.g); GOD.comet = null;
-  fxExplosion(p, 14); godHurt(p, 62, 4200); shockRing(p, 260, 2.4); shake(3.4, p); snd('big', p, 2.4);
-  flashLight(_v1.copy(p).setY(p.y + 30), 30, 600, 1.6, 0xffd0a0);
+  fxExplosion(p, 11); if (C.surf !== 'water') vfxMushroom(p, 1); vfxDome(p, 120, 0.9, 0xffc890); burnMark(p, 38, 9); godHurt(p, 62, 4200); shockRing(p, 260, 2.4); shake(3.4, p); snd('big', p, 2.4);
+  flashLight(_v1.copy(p).setY(p.y + 30), 14, 500, 1.4, 0xffd0a0);
   if (C.surf === 'water') { /* into the sea: a column of steam, the water thrown up, and rings that roll out to the shore */
     for (let j = 0; j < nfx(46); j++) { const a = Math.random() * 6.283, r = rand(0, 26); FXS.spawn(p.x + Math.cos(a) * r, 2, p.z + Math.sin(a) * r, Math.cos(a) * rand(2, 8), rand(16, 44), Math.sin(a) * rand(2, 8), rand(3, 6), 10, 46, 0.92, 0.94, 0.97, 0.78, 0.8, 0.84, 0.75, 0.25, 1.2); }
     for (let j = 0; j < nfx(30); j++) { const a = Math.random() * 6.283, r = rand(20, 70); sprayUp(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, 2.2, 4); }
@@ -323,9 +325,9 @@ function castHurricane(to) {
   if (GOD.hur) return; const p = to.clone(); p.y = groundY(p.x, p.z);
   const feed = waterAround(p, 260), k = 0.35 + 0.65 * Math.min(1, feed.frac * 2.2);
   const mat = basic(new T.Color(0.5, 0.55, 0.66), { transparent: true, opacity: 0.26, depthWrite: false, side: T.DoubleSide });
-  const arms = []; for (let i = 0; i < 4; i++) { const m = new T.Mesh(TOR_G, mat); m.castShadow = false; scene.add(m); arms.push(m); }
-  const deck = new T.Mesh(HUR_DECK, basic(new T.Color(0.36, 0.38, 0.44), { transparent: true, opacity: 0.4, depthWrite: false, side: T.DoubleSide })); scene.add(deck);
-  GOD.hur = { arms, deck, mat, pos: p, t: 0, life: 12 + 8 * k, dir: rand(0, 6.283), hitT: 0, boltT: 0.6, k, feed, feedT: 1, surgeT: 0.4, dryC: new T.Color(0.62, 0.52, 0.4), wetC: new T.Color(0.5, 0.55, 0.66) };
+  const arms = []; for (let i = 0; i < 4; i++) { const m = vfxFunnel(null, i ? arms[0].material : null); scene.add(m); arms.push(m); } mat.dispose();
+  const deck = vfxDeck(), wall = vfxWall(); scene.add(deck, wall);
+  GOD.hur = { arms, deck, wall, mat: arms[0].material, pos: p, t: 0, life: 12 + 8 * k, dir: rand(0, 6.283), hitT: 0, boltT: 0.6, k, feed, feedT: 1, surgeT: 0.4, dryC: new T.Color(0.62, 0.52, 0.4), wetC: new T.Color(0.5, 0.55, 0.66) };
   if (feed.frac > 0.08) { banner('Hurricane', 'It is drawing the sea up into it', 'var(--blue)'); comms('You', 'Pulling the sea into it. Watch the wall build.', 'b'); }
   else { banner('Hurricane', 'No sea to feed it · a dry storm, and short', 'var(--amber)'); comms('You', 'Nothing to feed on out here. It will not last.', 'b'); }
   snd('big', p, 1.1); shake(0.6, p);
@@ -337,15 +339,15 @@ function hurricaneTick(dt) {
   const wet = Math.min(1, W.feed.frac * 2.2), kT = 0.35 + 0.65 * wet;
   W.k += (kT - W.k) * Math.min(1, dt * 0.5); /* it builds over the sea and starves over land */
   W.t += dt * (1 + (1 - wet) * 0.8);
-  if (W.t > W.life) { for (const m of W.arms) scene.remove(m); scene.remove(W.deck); GOD.hur = null; return; }
+  if (W.t > W.life) { for (const m of W.arms) scene.remove(m); scene.remove(W.deck); scene.remove(W.wall); vfxOrbitEnd(W); GOD.hur = null; return; }
   W.dir += rand(-0.3, 0.3) * dt; const sp = 4;
   W.pos.x = clamp(W.pos.x + Math.sin(W.dir) * sp * dt, -BOUND, BOUND); W.pos.z = clamp(W.pos.z + Math.cos(W.dir) * sp * dt, -BOUND, BOUND); W.pos.y = groundY(W.pos.x, W.pos.z);
   const fade = Math.min(1, W.t / 1.2, (W.life - W.t) / 2), K = W.k, R = 30 * (0.8 + 0.5 * K);
   W.mat.color.copy(W.dryC).lerp(W.wetC, wet); W.mat.opacity = (0.18 + 0.12 * K) * fade; W.deck.material.opacity = (0.25 + 0.25 * K) * fade;
-  W.deck.position.set(W.pos.x, W.pos.y + 68, W.pos.z); W.deck.rotation.y += dt * 0.9; W.deck.scale.set(0.8 + 0.4 * K, 1, 0.8 + 0.4 * K);
+  W.deck.position.set(W.pos.x, W.pos.y + 68, W.pos.z); W.deck.rotation.y += dt * 0.35; W.wall.position.set(W.pos.x, Math.max(0, W.pos.y) - 4, W.pos.z); W.wall.scale.set(R / 30 * 1.25, fade, R / 30 * 1.25); W.wall.material.color.copy(W.mat.color); W.wall.material.opacity = (0.2 + 0.16 * K) * fade; vfxOrbit(W, W.pos, R * 0.75, 58, fade, 1 - wet * 0.6); W.deck.scale.set(0.8 + 0.4 * K, 1, 0.8 + 0.4 * K);
   for (let i = 0; i < W.arms.length; i++) {
     const a = W.t * 1.4 + i * Math.PI / 2, x = W.pos.x + Math.cos(a) * R, z = W.pos.z + Math.sin(a) * R;
-    const m = W.arms[i], s = 0.8 + 0.5 * K; m.position.set(x, groundY(x, z) + 26 * fade * s + 1, z); m.scale.set(s, fade * s, s); m.rotation.y += dt * 8;
+    const m = W.arms[i], s = 0.8 + 0.5 * K; m.position.set(x, groundY(x, z) + 26 * fade * s + 1, z); m.scale.set(s * 0.8, fade * s, s * 0.8);
   }
   const near = camera.position.distanceToSquared(W.pos) < 810000;
   if (near) {
@@ -384,8 +386,8 @@ function hurricaneTick(dt) {
 }
 /* ---------- thunder strike ---------- */
 function thunderBolt(p, k) { /* one fork out of the sky onto p, and what it does to what is there */
-  _v1.set(p.x + rand(-40, 40), p.y + 620, p.z + rand(-40, 40)); beam(_v1, p, 1.1 * k + 0.4, 0.32, 0x9fd0ff);
-  fxExplosion(p, 1.1 * k, { smoke: 0.4 }); godHurt(p, 9 + 5 * k, 520 * k); flashLight(_v2.copy(p).setY(p.y + 8), 10 * k, 140, 0.25, 0xbfe2ff);
+  _v1.set(p.x + rand(-40, 40), p.y + 620, p.z + rand(-40, 40)); vfxBolt(_v1, p, 2.2 * k + 1, 0.55, 4); vfxDome(p, 9 * k + 4, 0.3, 0x9fd0ff);
+  fxExplosion(p, 1.1 * k, { smoke: 0.4 }); godHurt(p, 9 + 5 * k, 520 * k); flashLight(_v2.copy(p).setY(p.y + 8), 10 * k, 160, 0.4, 0xbfe2ff);
   shockRing(p, 18 * k + 6, 0.4, 0x9fd0ff); shake(0.35 * k, p); snd('heavy', p, 0.6 * k);
   for (const b of bldNear(p.x, p.z, 6, [])) if (b.alive && b.cover) b.damage(300 * k, PLAYER.ent);
   const surf = surfaceAt(p.x, p.z), pe = PLAYER.ent;
@@ -401,14 +403,14 @@ function thunderBolt(p, k) { /* one fork out of the sky onto p, and what it does
     if (arcs >= 3) break; if (!e.alive || e.team === 1 || !e.hitR || hit.has(e) || e.kind === 'capital') continue;
     if (pass === 0 && e.kind === 'soldier') continue;
     const d = e.pos.distanceTo(p); if (d > 22 * k + 4 || d < 1) continue;
-    hit.add(e); arcs++; e.aim(_v4); beam(_v5.copy(p).setY(p.y + 1.5), _v4, 0.45, 0.22, 0x9fd0ff); e.damage(170 * k, pe, 'thunder'); fxSparks(_v4, 8, [1.6, 2.4, 4], 9);
+    hit.add(e); arcs++; e.aim(_v4); vfxBolt(_v5.copy(p).setY(p.y + 1.5), _v4, 1.3, 0.34, 1); e.damage(170 * k, pe, 'thunder'); fxSparks(_v4, 8, [1.6, 2.4, 4], 9);
   }
 }
 function castThunder() {
   const pe = PLAYER.ent, r = rayCast(camera.position, camDir(_pv), 1600, pe, 1), p = r.point.clone();
   /* whatever the crosshair is on takes the first fork straight — up above the barrier that is how you hit the fleet */
   if (r.ent && r.ent.team !== 1) { r.ent.damage(r.ent.kind === 'capital' ? 1400 : 700, pe, 'thunder'); fxSparks(p, 14, [1.6, 2.4, 4], 10); }
-  if (!r.ent && r.t >= 1599) { beam(_v1.copy(pe.pos).setY(pe.pos.y + 1.4), p, 1, 0.3, 0x9fd0ff); return; }
+  if (!r.ent && r.t >= 1599) { vfxBolt(_v1.copy(pe.pos).setY(pe.pos.y + 1.4), p, 2, 0.35, 2); return; }
   /* the cause first: the cloud gathers over the mark and darkens, then it lets go */
   if (p.y < 600) for (let i = 0; i < nfx(16); i++) { const a = Math.random() * 6.283, r0 = rand(30, 60); FXS.spawn(p.x + Math.cos(a) * r0, p.y + 85 + rand(-6, 6), p.z + Math.sin(a) * r0, -Math.cos(a) * r0 / 0.5, 0, -Math.sin(a) * r0 / 0.5, rand(0.7, 1.1), 10, 22, 0.2, 0.21, 0.25, 0.14, 0.15, 0.18, 0.75, 2.4, 0); }
   flashLight(_v2.copy(p).setY(p.y + 80), 4, 200, 0.4, 0x8fb0ff);
@@ -467,7 +469,7 @@ function diveStep(dt) {
   if (e.pos.y <= g + 1 || hitB || D.t > 2.4) {
     e.pos.y = Math.max(g, e.pos.y); POW.dive = null; POW.fly = false; P.vy = 0; P.grounded = true;
     const p = e.pos.clone();
-    fxExplosion(p, 4.5); godHurt(p, 24, 1100); shockRing(p, 90, 1.3); shake(1.8, p); snd('big', p, 1.4);
+    fxExplosion(p, 4.5); vfxDome(p, 34, 0.5, 0xffd8a8); burnMark(p, 13, 4); godHurt(p, 24, 1100); shockRing(p, 90, 1.3); shake(1.8, p); snd('big', p, 1.4);
     spawnDebris(p, 8, 16, 0.7); fxDust(p, 20, 8, 14); flashLight(_v1.copy(p).setY(p.y + 6), 12, 160, 0.6, 0xffe0c0);
     { const s = surfaceAt(p.x, p.z); /* what you land on: the sea goes up in a column, a field burns */
       if (s === 'water') { fxWaterSplash(p, 4); for (let j = 0; j < nfx(16); j++) sprayUp(p.x + rand(-6, 6), p.z + rand(-6, 6), 2.4, 3); }

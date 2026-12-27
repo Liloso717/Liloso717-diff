@@ -479,11 +479,30 @@ function makeShaft(x, z, len, r) {
 [[-150, 120], [180, -60], [-320, -260], [260, 260], [-60, -520], [60, 480], [420, -120], [-480, 60]].forEach(([x, z], i) => makeShaft(x, z, 900, 30 + (i % 3) * 18));
 
 /* ---------------- particles ---------------- */
-const PS3 = ['pos', 'col', 'vel', 'c0', 'c1'], PS1 = ['size', 'alpha', 's0', 's1', 'life', 'age', 'a0', 'drag', 'grav'], PSA = ['position', 'pcolor', 'size', 'alpha'];
+const PS3 = ['pos', 'col', 'vel', 'c0', 'c1'], PS1 = ['size', 'alpha', 's0', 's1', 'life', 'age', 'a0', 'drag', 'grav'], PSA = ['position', 'pcolor', 'size', 'alpha', 'life', 'age'];
 /* soft particles: post.js hands the scene's depth buffer to every puff of smoke, dust and fire, so they fade out
    where they meet a surface instead of cutting into it along a hard edge. Without a depth buffer they draw as before. */
 const SOFT_FB = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, T.RGBAFormat); SOFT_FB.needsUpdate = true;
 const SOFT = { depth: { value: SOFT_FB }, on: { value: 0 }, res: { value: new T.Vector2(1, 1) }, cn: { value: 0.1 }, cf: { value: 1000 }, uvs: { value: new T.Vector2(1, 1) }, fb: SOFT_FB };
+/* billows: four different curls of smoke, baked once. rg = which way each lump faces (so the sun can light it), b = how thick it is, a = outline */
+const BILLOW = (() => {
+  const N = 176, S = N * 2, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), id = g.createImageData(S, S), hh = new Float32Array(N * N);
+  for (let q = 0; q < 4; q++) {
+    const ox = q * 37.7 + 3, oy = q * 19.3 + 8;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const u = (x + .5) / N * 2 - 1, v = (y + .5) / N * 2 - 1, r = Math.hypot(u, v); if (r > 1) { hh[y * N + x] = 0; continue; }
+      const wx = vnoise(u * 2.2 + ox, v * 2.2 + oy) - .5, wy = vnoise(u * 2.2 + oy, v * 2.2 - ox) - .5; let n = 0, am = .5, f = 2.6;
+      for (let o = 0; o < 4; o++) { n += am * (1 - Math.abs(vnoise((u + wx * .5) * f + ox * (o + 1), (v + wy * .5) * f + oy) * 2 - 1)); am *= .5; f *= 2.05; }
+      const e = clamp((1 - r) * 1.7, 0, 1); hh[y * N + x] = clamp(n * 1.12 * (.35 + .65 * e) * Math.min(1, e * 1.9), 0, 1);
+    }
+    const X = (q & 1) * N, Y = (q >> 1) * N;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = y * N + x, h = hh[i], dx = (hh[y * N + Math.max(0, x - 2)] - hh[y * N + Math.min(N - 1, x + 2)]) * 3.4, dy = (hh[Math.max(0, y - 2) * N + x] - hh[Math.min(N - 1, y + 2) * N + x]) * 3.4, k = ((y + Y) * S + x + X) * 4;
+      id.data[k] = clamp(dx * .5 + .5, 0, 1) * 255; id.data[k + 1] = clamp(dy * .5 + .5, 0, 1) * 255; id.data[k + 2] = h * 255; id.data[k + 3] = 255;
+    }
+  }
+  const t = new T.DataTexture(new Uint8Array(id.data.buffer), S, S); t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.needsUpdate = true; return t;
+})();
 class PSys {
   constructor(max, additive) {
     this.max = max; this.n = 0; this.add = additive;
@@ -495,17 +514,24 @@ class PSys {
     g.setAttribute('pcolor', new T.BufferAttribute(this.col, 3).setUsage(T.DynamicDrawUsage));
     g.setAttribute('size', new T.BufferAttribute(this.size, 1).setUsage(T.DynamicDrawUsage));
     g.setAttribute('alpha', new T.BufferAttribute(this.alpha, 1).setUsage(T.DynamicDrawUsage));
+    g.setAttribute('life', new T.BufferAttribute(this.life, 1).setUsage(T.DynamicDrawUsage)); g.setAttribute('age', new T.BufferAttribute(this.age, 1).setUsage(T.DynamicDrawUsage));
     g.setDrawRange(0, 0); this.geo = g;
     this.mat = new T.ShaderMaterial({
-      uniforms: { tex: { value: puffTex }, scale: { value: 600 }, fogColor: { value: FOG }, fogD: { value: FOG_D }, tDepth: SOFT.depth, softOn: SOFT.on, sRes: SOFT.res, sCn: SOFT.cn, sCf: SOFT.cf },
+      uniforms: { tex: { value: BILLOW }, sunW: { value: SUN_DIR }, night: { value: 0 }, maxPx: { value: 440 }, scale: { value: 600 }, fogColor: { value: FOG }, fogD: { value: FOG_D }, tDepth: SOFT.depth, softOn: SOFT.on, sRes: SOFT.res, sCn: SOFT.cn, sCf: SOFT.cf },
       transparent: true, depthWrite: false, blending: additive ? T.AdditiveBlending : T.NormalBlending, fog: false,
-      vertexShader: `attribute float size; attribute float alpha; attribute vec3 pcolor; uniform float scale,fogD; varying vec4 vC; varying float vF; varying float vZ;
-        void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; float d=-mv.z; vZ=d; gl_PointSize=min(size*scale/max(d,.5),300.); vF=1.-exp(-fogD*fogD*d*d); vC=vec4(pcolor,alpha); }`,
-      fragmentShader: `uniform sampler2D tex; uniform sampler2D tDepth; uniform vec3 fogColor; uniform float softOn,sCn,sCf; uniform vec2 sRes; varying vec4 vC; varying float vF; varying float vZ;
-        void main(){ vec4 t=texture2D(tex,gl_PointCoord); float a=t.a*vC.a;
+      vertexShader: `attribute float size,alpha,life,age; attribute vec3 pcolor; uniform float scale,fogD,maxPx; uniform vec3 sunW; varying vec4 vC; varying vec4 vR; varying vec3 vL; varying float vF; varying float vZ;
+        void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; float d=-mv.z; vZ=d; gl_PointSize=min(size*scale/max(d,.5),maxPx); vF=1.-exp(-fogD*fogD*d*d); vC=vec4(pcolor,alpha);
+          float s=fract(life*91.73), a=s*6.283+age*(fract(s*7.)-.5)*1.3; vR=vec4(cos(a),sin(a),floor(fract(s*13.)*4.),clamp(age/max(life,.01),0.,1.)); vL=vec3((viewMatrix*vec4(sunW,0.)).xy,smoothstep(.45,1.6,size)); }`,
+      fragmentShader: `uniform sampler2D tex; uniform sampler2D tDepth; uniform vec3 fogColor; uniform float softOn,sCn,sCf,night; uniform vec2 sRes; varying vec4 vC; varying vec4 vR; varying vec3 vL; varying float vF; varying float vZ;
+        void main(){ vec2 c=gl_PointCoord-.5; float rr=length(c)*2.; if(rr>1.) discard; vec2 q=vec2(c.x*vR.x-c.y*vR.y,c.x*vR.y+c.y*vR.x);
+        vec4 t=texture2D(tex,(q*.985+.5+vec2(mod(vR.z,2.),floor(vR.z*.5)))*.5); float dn=t.b, soft=pow(1.-rr,1.5);
+        /* it does not just fade: it is eaten away from its thin edges in, the way a cloud of smoke is */
+        float er=${additive ? 'vR.w*.62' : 'vR.w*.5'}; float bl=smoothstep(er+.03,er+.3,dn*(1.18-rr*.18)); float a=mix(soft,bl,vL.z)*vC.a;
         if(softOn>.5){ float d=texture2D(tDepth,gl_FragCoord.xy/sRes).x*2.-1.; float sz=(2.*sCn*sCf)/(sCf+sCn-d*(sCf-sCn)); a*=clamp((sz-vZ)*0.55,0.,1.); } /* fade into whatever is behind */
-        if(a<.003) discard;
-        ${additive ? 'gl_FragColor=vec4(vC.rgb*a*(1.-vF),1.);' : 'gl_FragColor=vec4(mix(vC.rgb*(t.r*1.1),fogColor,vF),a);'} ${OUT} }`
+        if(a<.004) discard;
+        ${additive ? 'gl_FragColor=vec4(vC.rgb*a*mix(1.,.3+dn*dn*1.7,vL.z)*(1.-vF),1.);' : `vec2 n=t.rg*2.-1.; n=vec2(n.x*vR.x+n.y*vR.y,-n.x*vR.y+n.y*vR.x); float lit=clamp(.5+dot(vec2(n.x,-n.y),normalize(vL.xy+vec2(0.,.6)))*.75,0.,1.); /* lit from the sun's side */
+        float hot=smoothstep(.9,1.8,max(vC.r,vC.b)); vec3 cold=vC.rgb*mix(1.,.5+.95*lit,vL.z*smoothstep(.05,.55,vC.a))*mix(1.,.42,night), fire=vC.rgb*mix(1.,.06+pow(dn,2.6)*2.6,vL.z);
+        gl_FragColor=vec4(mix(mix(cold,fire,hot),fogColor,vF*(1.-hot*.7)),a);`} ${OUT} }`
     });
     this.points = new T.Points(g, this.mat); this.points.frustumCulled = false; this.points.renderOrder = additive ? 8 : 6; scene.add(this.points);
   }
@@ -531,7 +557,7 @@ class PSys {
       const t = this.age[i] / this.life[i], i3 = i * 3, dr = Math.max(0, 1 - this.drag[i] * dt);
       Vv[i3] *= dr; Vv[i3 + 1] = Vv[i3 + 1] * dr + this.grav[i] * dt; Vv[i3 + 2] *= dr;
       P[i3] += Vv[i3] * dt; P[i3 + 1] += Vv[i3 + 1] * dt; P[i3 + 2] += Vv[i3 + 2] * dt;
-      const ct = this.add ? Math.min(1, t * 1.6) : t;
+      const ct = this.add ? Math.min(1, t * 1.6) : this.c0[i3] > 1.5 ? Math.min(1, t * 1.7) : t; /* burning smoke goes out, then drifts as smoke */
       this.col[i3] = lerp(this.c0[i3], this.c1[i3], ct); this.col[i3 + 1] = lerp(this.c0[i3 + 1], this.c1[i3 + 1], ct); this.col[i3 + 2] = lerp(this.c0[i3 + 2], this.c1[i3 + 2], ct);
       this.size[i] = lerp(this.s0[i], this.s1[i], 1 - (1 - t) * (1 - t));
       this.alpha[i] = this.a0[i] * (this.add ? Math.pow(1 - t, 1.4) : (t < 0.08 ? t / 0.08 : Math.pow(1 - (t - 0.08) / 0.92, 1.3)));
@@ -551,8 +577,9 @@ function flashLight(p, intensity, dist, life, color = 0xffa050) {
 }
 
 /* ---------------- shockwave rings ---------------- */
-const RINGS = [];
-for (let i = 0; i < 8; i++) { const m = new T.Mesh(new T.RingGeometry(0.85, 1, 64).rotateX(-Math.PI / 2), addMat(0xffc890, 0, { side: T.DoubleSide })); m.visible = false; m.userData = { t: 0, life: 1, r: 1 }; m.renderOrder = 9; scene.add(m); RINGS.push(m); }
+const RINGS = [], RING_G = new T.RingGeometry(0.62, 1, 72, 4).rotateX(-Math.PI / 2); /* soft behind, hard at the front, like a pressure wave */
+{ const p = RING_G.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const k = (Math.hypot(p.getX(i), p.getZ(i)) - 0.62) / 0.38, v = k > 0.98 ? 0 : k * k * k * 1.5; c.fill(v, i * 3, i * 3 + 3); } RING_G.setAttribute('color', new T.BufferAttribute(c, 3)); }
+for (let i = 0; i < 8; i++) { const m = new T.Mesh(RING_G, addMat(0xffc890, 0, { side: T.DoubleSide, vertexColors: true })); m.visible = false; m.userData = { t: 0, life: 1, r: 1 }; m.renderOrder = 9; scene.add(m); RINGS.push(m); }
 function shockRing(p, r, life = 0.7, color = 0xffc890) { const m = RINGS.find(x => !x.visible) || RINGS[0]; m.visible = true; m.position.set(p.x, groundY(p.x, p.z) + 0.6, p.z); m.material.color.setHex(color); m.userData.t = 0; m.userData.life = life; m.userData.r = r; }
 
 /* ---------------- beams (orbital / turbolaser) ---------------- */
@@ -671,22 +698,30 @@ function fxExplosion(p, scale = 1, opts = {}) {
   const s = scale, gy = groundY(p.x, p.z), nearGround = p.y - gy < 4 + s * 2;
   const overWater = H(p.x, p.z) < 0 && p.y < 3;
   if (overWater) { fxWaterSplash(p, s * 1.4); }
-  flashLight(_v5.copy(p).setY(p.y + 2 + s), 6 * s, 30 + 30 * s, 0.25 + 0.15 * s);
-  FXA.spawn(p.x, p.y + s, p.z, 0, 0, 0, 0.18, 8 * s, 14 * s, 4, 3.2, 2.2, 3, 1.2, 0.4, 1, 0, 0);
-  const nf = Math.min(40, 8 + s * 7);
+  const low = typeof LOW_END !== 'undefined' && LOW_END, B = low ? 0.62 : 1, q = Math.min(s, 5), rt = Math.sqrt(s);
+  flashLight(_v5.copy(p).setY(p.y + 2 + s), Math.min(16, 5 * s), 30 + 26 * s, 0.22 + 0.12 * Math.min(s, 6));
+  FXA.spawn(p.x, p.y + s * 0.6, p.z, 0, 0, 0, 0.13, 6 * s, 9 * s, 3, 2.3, 1.5, 2, 0.8, 0.3, 0.9, 0, 0);
+  /* the fireball: burning smoke that rolls up, goes out from the edges in and is left behind as smoke */
+  const nf = Math.ceil(Math.min(30, 6 + s * 5) * B);
   for (let i = 0; i < nf; i++) {
-    randDir(_v5); if (nearGround) _v5.y = Math.abs(_v5.y) * 0.8 + 0.2;
-    const sp = rand(3, 9) * Math.sqrt(s);
-    FXA.spawn(p.x + _v5.x * s, p.y + _v5.y * s, p.z + _v5.z * s, _v5.x * sp, _v5.y * sp + 2, _v5.z * sp, rand(0.5, 1.2) * (0.7 + s * 0.12), 3.2 * s, 7 * s, 4, 2.4, 0.9, 1.1, 0.22, 0.05, 1, 2.2, 1.5);
+    randDir(_v5); if (nearGround) _v5.y = Math.abs(_v5.y) * 0.9 + 0.15;
+    const sp = rand(3, 11) * rt, k = rand(0.65, 1.1), l = rand(1.1, 2.3) * (0.75 + Math.min(s, 8) * 0.12);
+    FXS.spawn(p.x + _v5.x * s * 0.7, p.y + _v5.y * s * 0.7, p.z + _v5.z * s * 0.7, _v5.x * sp, _v5.y * sp + 2, _v5.z * sp, l, 2 * s * k, 5.2 * s * k, 4.8, 1.75, 0.38, 0.05, 0.042, 0.038, 0.96, 2.4, 1.6);
   }
-  const ns = Math.min(30, 5 + s * 5);
+  for (let i = 0, n = Math.ceil(4 * B); i < n; i++) { randDir(_v5); FXA.spawn(p.x + _v5.x * s, p.y + Math.abs(_v5.y) * s, p.z + _v5.z * s, _v5.x * 3 * rt, 2 * rt, _v5.z * 3 * rt, rand(0.25, 0.5), 3 * s, 5 * s, 2.2, 1, 0.25, 0.6, 0.1, 0.02, 0.6, 2, 1); } /* the light inside it */
+  const ns = Math.ceil(Math.min(20, 3 + s * 3.2) * B * (opts.smoke === undefined ? 1 : opts.smoke));
   for (let i = 0; i < ns; i++) {
     randDir(_v5); if (nearGround) _v5.y = Math.abs(_v5.y);
-    const sp = rand(1.5, 5) * Math.sqrt(s);
-    FXS.spawn(p.x + _v5.x * s, p.y + _v5.y * s * 0.6, p.z + _v5.z * s, _v5.x * sp, _v5.y * sp + 1.5, _v5.z * sp, rand(4, 9) * (0.8 + s * 0.08), 4 * s, 14 * s, 0.06, 0.05, 0.045, 0.2, 0.18, 0.15, 0.9, 0.5, 0.9);
+    const sp = rand(1.5, 5) * rt, g0 = rand(0.045, 0.1);
+    FXS.spawn(p.x + _v5.x * s, p.y + _v5.y * s * 0.6 + s * 0.4, p.z + _v5.z * s, _v5.x * sp + 0.8, _v5.y * sp + 2.4 + q * 0.5, _v5.z * sp, rand(3.5, 7.5) * (0.8 + s * 0.08), 3 * s, 11 * s, g0, g0 * 0.9, g0 * 0.82, 0.24, 0.22, 0.2, 0.88, 0.55, 0.8);
   }
-  fxSparks(p, Math.min(40, 6 + s * 8), [3, 1.8, 0.6], 10 + s * 6);
-  if (nearGround && !overWater) { fxDust(_v5.set(p.x, gy, p.z), Math.min(24, 4 + s * 4), 3 * s, 4 + s * 2); }
+  if (nearGround && !overWater) { /* earth thrown out in fingers: a fast tip, a slow tail, falling back in an arc */
+    const nj = Math.ceil(Math.min(10, 4 + s * 1.6) * B), a0 = Math.random() * 6.283;
+    for (let j = 0; j < nj; j++) { const a = a0 + (j + rand(-0.3, 0.3)) / nj * 6.283, e = rand(0.65, 1.3), ce = Math.cos(e), se = Math.sin(e), v = (9 + q * 5) * rand(0.75, 1.15);
+      for (let k = 0; k < 5; k++) { const f = 0.35 + k * 0.165, d = rand(0.1, 0.17); FXS.spawn(p.x + Math.cos(a) * s * 0.4, gy + 0.4, p.z + Math.sin(a) * s * 0.4, Math.cos(a) * ce * v * f, se * v * f, Math.sin(a) * ce * v * f, rand(1, 1.7) + q * 0.12, (0.9 - k * 0.12) * q * 0.75, (2 - k * 0.2) * q * 0.8, d * 1.25, d, d * 0.78, 0.4, 0.34, 0.27, 0.92, 0.5, -15); } }
+    for (let i = 0, n = Math.ceil(Math.min(22, 7 + s * 3) * B); i < n; i++) { const a = i / n * 6.283 + rand(-0.15, 0.15), v = (7 + q * 4) * rand(0.8, 1.2); FXS.spawn(p.x + Math.cos(a) * s, gy + 0.5, p.z + Math.sin(a) * s, Math.cos(a) * v, rand(0.3, 1.4), Math.sin(a) * v, rand(1.4, 2.6), 1.4 * q, 4.6 * q, 0.42, 0.35, 0.27, 0.48, 0.42, 0.34, 0.5, 1.9, 0.35); } /* and the dust skirt running along the ground */
+  }
+  fxSparks(p, Math.ceil(Math.min(40, 6 + s * 8) * B), [4, 2, 0.6], 10 + q * 7);
   if (s >= 1.5 && !overWater) spawnDebris(p, Math.min(10, Math.round(s * 2)), 10 + s * 3, 0.6 + s * 0.25);
   if (s >= 2.5 && nearGround) shockRing(p, s * 9, 0.6 + s * 0.08);
   shake(0.12 * s * s, p);

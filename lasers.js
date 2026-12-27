@@ -53,7 +53,7 @@ function lzTick(dt) {
     if (r.ent && r.ent.alive) r.ent.damage(r.ent.kind === 'soldier' ? 34 : 55, pe, 'laser');
     if (r.bld && r.bld.alive) { r.bld.damage(240, pe); if (Math.random() < 0.35) debrisBurst(p, 2, 6, 0.3, 'concrete', { hot: true }); }
     explodeDamage(p, 2.6, 16, pe, 1); /* troops standing in the burn */
-    fxSparks(p, nfx(8), [4, 1.4, 0.5], 10);
+    fxSparks(p, nfx(8), [4, 1.4, 0.5], 10); vfxHot(p, 1.1, 2.6); if (r.bld) burnMark(p, 1.5, 3);
     if (r.water) fxWaterSplash(p, 0.4);
   }
   if ((LZ.flashT -= dt) <= 0) { LZ.flashT = 0.16; flashLight(_lzA.copy(p).setY(p.y + 1), 3, 18, 0.15, 0xff4020); }

@@ -57,6 +57,7 @@ function metTick(dt) {
   for (const R of MET.rocks) { if (!R.live) continue;
     R.p.addScaledVector(R.v, dt); R.m.position.copy(R.p); R.s.position.copy(R.p);
     R.m.rotation.x += R.spin.x * dt; R.m.rotation.y += R.spin.y * dt; R.m.rotation.z += R.spin.z * dt;
+    if (Math.random() < FXK) FXS.spawn(R.p.x, R.p.y, R.p.z, rand(-1, 1), rand(0, 2), rand(-1, 1), rand(0.7, 1.3), 1.7 * R.sz, 4.4 * R.sz, 4.6, 1.7, 0.4, 0.08, 0.07, 0.06, 0.85, 0.5, 0.8);
     if (Math.random() < 0.7) FXA.spawn(R.p.x, R.p.y, R.p.z, -R.v.x * 0.05, -R.v.y * 0.05 + 2, -R.v.z * 0.05, 0.5, 1.4 * R.sz, 0.4, 4, 2, 0.5, 1.5, 0.4, 0.1, 1, 0.4, 0); /* the fiery trail */
     const g = surfY(R.p.x, R.p.z, R.p.y);
     if (R.p.y <= g + 0.4 || buildingAt(R.p)) { if (R.p.y < g) R.p.y = g; metImpact(R); } }

@@ -10,8 +10,9 @@
 const DEB2 = (() => {
   const low = typeof LOW_END !== 'undefined' && LOW_END;
   const N = low ? 150 : 300;
-  const geo = new T.DodecahedronGeometry(1, 0); geo.computeVertexNormals();
-  const mat = std(0xffffff, 0.86, 0.15, { flatShading: true });
+  /* a broken block, not a ball: a box with its corners knocked in and one end sheared */
+  const geo = new T.BoxGeometry(1.7, 1.5, 1.7, 2, 2, 2); { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = vnoise(x * 1.9 + y * 0.7 + 5, z * 1.9 - y * 1.3 + 9), c = Math.abs(x) + Math.abs(y) + Math.abs(z) > 2.3 ? 0.76 : 1, k = c * (0.78 + n * 0.42); p.setXYZ(i, x * k + y * 0.16, y * k, z * k - x * 0.1); } geo.computeVertexNormals(); }
+  const mat = std(0xffffff, 0.9, 0.08, { flatShading: true, map: grainTex });
   const im = new T.InstancedMesh(geo, mat, N); im.castShadow = !low; im.receiveShadow = false; im.frustumCulled = false;
   im.instanceColor = new T.InstancedBufferAttribute(new Float32Array(N * 3).fill(1), 3); im.count = 0; scene.add(im);
   return {

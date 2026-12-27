@@ -14,9 +14,11 @@
   const C = T.ShaderChunk;
   C.roughnessmap_pars_fragment += `
 #ifdef SURF
+#define BURN_N 10
 float sfH(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float sfN(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(sfH(i),sfH(i+vec2(1.,0.)),f.x),mix(sfH(i+vec2(0.,1.)),sfH(i+vec2(1.,1.)),f.x),f.y); }
-float sfBump=0., sfRough=0., sfNear=0., sfSteep=0.;
+float sfBump=0., sfRough=0., sfNear=0., sfSteep=0., sfBurn=0., sfEmber=0.;
+uniform vec4 burnS[BURN_N]; uniform float burnH[BURN_N]; /* where things blew up: centre and reach, and how hot it still is */
 #if SURF != 1
 uniform mediump sampler2DArray surfTex;
 /* photo surface: rgb = colour relative to its average (1 = leave the paint alone), a = height 0..1. up close one tile, far off a bigger turned one, so the repeat never shows */
@@ -79,11 +81,18 @@ vec4 sfS(float l, vec2 q, vec2 gx, vec2 gy){ vec4 a=textureGrad(surfTex,vec3(q,l
   #else
     diffuseColor.rgb*=(1.+big*.3)*(1.+(mix(.5,sfN(p*7.),sfNear)-.5)*.2); sfRough=big*.15;
   #endif
+  if(sd<420.){ float hs=0.; for(int i=0;i<BURN_N;i++){ vec4 b=burnS[i]; vec3 dv=w-b.xyz; float d2=dot(dv,dv); if(d2<b.w*b.w){ float k=1.-sqrt(d2)/b.w; if(k>sfBurn){ sfBurn=k; hs=burnH[i]; } } }
+    if(sfBurn>0.){ float rg=sfN(p*.9)*.5+sfN(p*2.9+5.)*.32+sfN(p*8.)*.18, k=smoothstep(rg*.62,rg*.62+.22,sfBurn), core=smoothstep(rg*.55+.36,rg*.55+.5,sfBurn);
+      diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.055,.048,.043),vec3(.012),core)*(.7+rg*.6),k*.94); sfRough+=k*.5; sfEmber=hs*hs*(smoothstep(.055,.0,abs(sfBurn-rg*.55-.37))*(.35+rg)+core*smoothstep(.05,.0,abs(sfN(p*2.3+9.)-.5))*.55*sfNear); sfBurn=k; } } /* soot with a ragged edge, a black heart, and embers round the hole while it is fresh */
 }
 #endif`;
   C.roughnessmap_fragment += `
 #ifdef SURF
 roughnessFactor=clamp(roughnessFactor+sfRough,.06,1.);
+#endif`;
+  C.emissivemap_fragment += `
+#ifdef SURF
+totalEmissiveRadiance=totalEmissiveRadiance*(1.-sfBurn)+vec3(2.6,.42,.05)*sfEmber;
 #endif`;
   C.normal_fragment_maps += `
 #ifdef SURF
@@ -95,7 +104,9 @@ roughnessFactor=clamp(roughnessFactor+sfRough,.06,1.);
 /* the photo surfaces: one texture with twelve layers. Until surfdata.js has arrived it is a single neutral grey, which changes nothing */
 const SURFTEX = new T.DataArrayTexture(new Uint8Array(12 * 4).fill(128), 1, 1, 12); SURFTEX.wrapS = SURFTEX.wrapT = T.RepeatWrapping; SURFTEX.magFilter = T.LinearFilter; SURFTEX.minFilter = T.LinearMipmapLinearFilter; SURFTEX.generateMipmaps = true; SURFTEX.needsUpdate = true;
 SURFTEX.clone = () => SURFTEX; /* every material shares the one copy */
-for (const k of ['standard', 'physical']) T.ShaderLib[k].uniforms.surfTex = { value: SURFTEX };
+const SCAR = { S: Array.from({ length: 10 }, () => new T.Vector4(0, -9999, 0, 0)), H: new Float32Array(10) };
+SCAR.H.slice = () => SCAR.H; for (const v of SCAR.S) v.clone = () => v; /* one list, shared by every material */
+for (const k of ['standard', 'physical']) { const u = T.ShaderLib[k].uniforms; u.surfTex = { value: SURFTEX }; u.burnS = { value: SCAR.S }; u.burnH = { value: SCAR.H }; }
 window.surfDataReady = async function () {
   try {
     const N = 512, out = new Uint8Array(N * N * 4 * 12), cv = document.createElement('canvas'); cv.width = cv.height = N * 2; const c = cv.getContext('2d', { willReadFrequently: true });
