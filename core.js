@@ -376,12 +376,23 @@ float nse(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f); return mix
 float fbm5(vec2 p){ float s=0., a=.5; for(int i=0;i<5;i++){ s+=a*nse(p); p*=2.07; a*=.5; } return s; }`;
 const OUT = `\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n`; // directives must start their own line
 
+/* one tiling texture of cloud noise, baked once and read by the clouds, the high haze, the cloud shadows and the rain
+   curtains: r = big billows, g = small billows, b = wisps. Far cheaper than working noise out per pixel. */
+const CLOUD_TEX = (() => {
+  const S = 256, d = new Uint8Array(S * S * 4), hs = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + s * 982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
+  const val = (u, v, f, s) => { const x = u * f, y = v * f, i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, p = a * a * (3 - 2 * a), q = b * b * (3 - 2 * b), m = k => ((k % f) + f) % f; return lerp(lerp(hs(m(i), m(j), s), hs(m(i + 1), m(j), s), p), lerp(hs(m(i), m(j + 1), s), hs(m(i + 1), m(j + 1), s), p), q); };
+  const cell = (u, v, f, s) => { const x = u * f, y = v * f, i = Math.floor(x), j = Math.floor(y), m = k => ((k % f) + f) % f; let b = 9; for (let q = -1; q < 2; q++) for (let p = -1; p < 2; p++) { const X = i + p + hs(m(i + p), m(j + q), s) - x, Y = j + q + hs(m(i + p), m(j + q), s + 7) - y; b = Math.min(b, X * X + Y * Y); } return 1 - Math.min(1, Math.sqrt(b)); };
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / S, v = y / S, k = (y * S + x) * 4;
+    const lo = val(u, v, 4, 1) * 0.5 + val(u, v, 8, 2) * 0.3 + val(u, v, 16, 3) * 0.2, w = cell(u, v, 7, 4) * 0.62 + cell(u, v, 15, 5) * 0.38;
+    d[k] = clamp(lo * 0.62 + w * 0.5 - 0.02, 0, 1) * 255; d[k + 1] = clamp(cell(u, v, 9, 8) * 0.5 + cell(u, v, 19, 9) * 0.32 + cell(u, v, 40, 10) * 0.18, 0, 1) * 255; d[k + 2] = clamp(val(u, v * 1, 5, 11) * 0.5 + val(u, v, 24, 12) * 0.3 + val(u, v, 60, 13) * 0.2, 0, 1) * 255; d[k + 3] = 255; }
+  const t = new T.DataTexture(d, S, S); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; t.clone = () => t; return t;
+})();
 /* ---------------- sky ---------------- */
-const skyU = { sunDir: { value: SUN_DIR }, horizon: { value: FOG.clone() }, zenith: { value: new T.Color(0x141b27) }, sunCol: { value: new T.Color(1.0, 0.62, 0.32) }, space: { value: 0 }, night: { value: 0 } };
+const skyU = { sunDir: { value: SUN_DIR }, horizon: { value: FOG.clone() }, zenith: { value: new T.Color(0x141b27) }, sunCol: { value: new T.Color(1.0, 0.62, 0.32) }, space: { value: 0 }, night: { value: 0 }, nt: { value: CLOUD_TEX }, time: { value: 0 }, storm: { value: 0 }, bow: { value: 0 } };
 const sky = new T.Mesh(new T.SphereGeometry(1, 32, 16), new T.ShaderMaterial({
   uniforms: skyU, side: T.BackSide, depthWrite: false, depthTest: false, fog: false,
   vertexShader: `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*modelViewMatrix*vec4(position*8000.,1.); gl_Position=p; }`,
-  fragmentShader: `uniform vec3 sunDir,horizon,zenith,sunCol; uniform float space,night; varying vec3 vD;
+  fragmentShader: `uniform vec3 sunDir,horizon,zenith,sunCol; uniform float space,night,time,storm,bow; uniform sampler2D nt; varying vec3 vD;
   float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
   void main(){ vec3 d=normalize(vD); float y=d.y;
     vec3 col=mix(horizon,zenith,smoothstep(-0.02,0.6,y)); col=mix(col,horizon*.7,smoothstep(0.,-.3,y));
@@ -389,10 +400,14 @@ const sky = new T.Mesh(new T.SphereGeometry(1, 32, 16), new T.ShaderMaterial({
     { float hz=pow(1.-clamp(y,0.,1.),5.), up=smoothstep(-.12,.02,sunDir.y)*(1.-space);   /* a bright band of haze at the horizon, warm on the sun's side */
       col=mix(col,horizon*1.18,hz*.55*(1.-space)); col+=sunCol*pow(max(dot(normalize(d.xz+1e-5),normalize(sunDir.xz+1e-5)),0.),3.)*hz*.32*up; }
     col+=sunCol*(pow(s,6.)*.25+pow(s,48.)*.6+pow(s,900.)*14.)*smoothstep(-.12,.02,sunDir.y);
+    if(y>.02){ /* high ice cloud, combed out by the wind, far above the rest */
+      vec2 q=d.xz/(y+.16); float a=textureLod(nt,q*vec2(.16,.045)+vec2(time*.0011,.3),0.).b, b=textureLod(nt,q*vec2(.5,.11)+vec2(time*.0016,.1),0.).b, c=smoothstep(.54,.92,a*.72+b*.42)*smoothstep(.03,.24,y)*(1.-space)*(1.-storm);
+      col=mix(col,mix(vec3(.95,.97,1.02),sunCol*1.5,pow(s,5.)*.7)*mix(1.,.07,night),c*.38); }
+    if(bow>.001){ float an=degrees(acos(clamp(dot(d,-sunDir),-1.,1.))), w=(an-40.5)/2.6; if(w>-.4&&w<1.4){ vec3 c=clamp(1.-abs(vec3(w-1.,w-.5,w))*2.1,0.,1.); col+=c*c*.42*bow*smoothstep(-.02,.1,y); } float w2=(52.5-an)/3.4; if(w2>-.4&&w2<1.4){ vec3 c=clamp(1.-abs(vec3(w2-1.,w2-.5,w2))*2.1,0.,1.); col+=c*c*.12*bow*smoothstep(-.02,.1,y); } } /* sun behind you, rain in front */
     vec3 sp=vec3(.003,.004,.009)+sunCol*pow(s,500.)*20.;
     col=mix(col,sp,space*smoothstep(-.35,.1,y));
     vec3 g=floor(d*320.); float st=step(.9972,h3(g))*(.4+.6*h3(g+3.1));
-    col+=st*vec3(.9,.95,1.)*(space*1.4+(.16+night*1.5)*smoothstep(.02,.7,y))*smoothstep(-.1,.08,y);
+    col+=st*vec3(.9,.95,1.)*(space*1.4+night*1.6*(1.-storm)*smoothstep(.02,.7,y))*smoothstep(-.1,.08,y);
     float bd=dot(d,normalize(vec3(.35,.75,.55))); float band=exp(-bd*bd*10.); col+=vec3(.32,.22,.5)*band*(space*.22+(.03+night*.2)*smoothstep(.1,.9,y))*(.6+.4*h3(floor(d*40.)));
     col+=vec3(.35,.55,1.)*space*exp(-abs(y+.06)*16.)*.55+vec3(1.,.5,.25)*space*exp(-abs(y+.06)*40.)*pow(max(dot(d.xz/max(length(d.xz),1e-4),normalize(sunDir.xz)),0.),3.)*.8;
     gl_FragColor=vec4(col,1.);
@@ -401,26 +416,32 @@ const sky = new T.Mesh(new T.SphereGeometry(1, 32, 16), new T.ShaderMaterial({
 sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
 
 /* ---------------- clouds ---------------- */
-const cloudU = { night: skyU.night, dark: { value: 0 }, fade: { value: 1 }, time: { value: 0 }, sunDir: { value: SUN_DIR }, camPos: { value: camera.position }, fogColor: { value: FOG }, fogD: { value: FOG_D } };
+/* a slab of air 340 m deep with real cloud in it. For every pixel of sky the shader walks through the slab a few steps at
+   a time, asking how thick the cloud is and how much sun gets to it, so they have flat bases, piled tops and shaded
+   sides. The weather cells (microwx.js) thicken and blacken it over their own footprint. */
+const cloudU = { night: skyU.night, dark: { value: 0 }, fade: { value: 1 }, time: { value: 0 }, sunDir: { value: SUN_DIR }, camPos: { value: camera.position }, fogColor: { value: FOG }, fogD: { value: FOG_D }, nt: { value: CLOUD_TEX }, sunCol: skyU.sunCol,
+  cell: { value: [0, 1, 2].map(() => new T.Vector4(0, 0, 1, 0)) }, flash: { value: new T.Vector4(0, 0, 0, 0) } };
 const clouds = new T.Mesh(new T.PlaneGeometry(14000, 14000, 80, 80).rotateX(-Math.PI / 2), new T.ShaderMaterial({
-  uniforms: cloudU, transparent: true, depthWrite: false, side: T.DoubleSide, fog: false,
+  uniforms: cloudU, transparent: true, depthWrite: false, side: T.DoubleSide, fog: false, defines: { STEPS: 12 },
   vertexShader: `varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); w.y-=max(0.,w.x*w.x+w.z*w.z-6250000.)/120000.; vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-  fragmentShader: `uniform float time,fogD,fade,night,dark; uniform vec3 sunDir,camPos,fogColor; varying vec3 vW; ${GLSL_NOISE}
-  float fb3(vec2 p){ return nse(p)*.55+nse(p*2.13+4.)*.3+nse(p*4.4+9.)*.15; }
-  void main(){ vec2 uv=vW.xz*.00082+vec2(time*.004,time*.0023); float n=fbm5(uv), n2=fb3(uv*4.3+7.);
-    float dens=n*.86+n2*.2, lo=mix(.56,.4,dark); float c=smoothstep(lo,lo+.17,dens);
-    /* lit by the sun: compare with the cloud a little way toward it, so one side is bright and the other in shade */
-    vec2 ld=normalize(sunDir.xz+1e-4); float toward=fb3((uv+ld*.05)*1.)*.55+fb3((uv+ld*.05)*4.3+7.)*.2, here=fb3(uv)*.55+n2*.2;
-    float lit=clamp(.55+(here-toward)*3.2-smoothstep(lo+.1,lo+.42,dens)*.45,0.,1.);
-    float below=step(camPos.y,vW.y), day=1.-night;
-    vec3 shade=mix(vec3(.34,.42,.56),vec3(.16,.17,.2),dark), sunlit=mix(vec3(1.25,1.16,1.02),vec3(.42,.43,.46),dark);
-    float low=1.-smoothstep(.08,.4,sunDir.y); sunlit=mix(sunlit,vec3(1.5,.72,.42),low*(1.-dark)*.8);
-    vec3 col=mix(shade,sunlit,lit)*mix(1.,.05,night)+vec3(.02,.018,.05)*night;
-    vec3 vd=normalize(vW-camPos); col+=vec3(1.4,1.1,.7)*pow(max(dot(vd,sunDir),0.),24.)*(1.-c*.7)*day*(1.-dark); /* silver lining */
-    float d=length(vW-camPos); float f=1.-exp(-fogD*fogD*d*d*.22);
-    col=mix(col,fogColor,f*below+f*.5*(1.-below));
-    float a=c*(1.-smoothstep(4200.,6800.,d))*.94*fade;
-    gl_FragColor=vec4(col,a); ${OUT} }`
+  fragmentShader: `uniform float time,fogD,fade,night,dark; uniform vec3 sunDir,camPos,fogColor,sunCol; uniform sampler2D nt; uniform vec4 cell[3],flash; varying vec3 vW;
+  const float SLAB=340.; float gStorm;
+  float stormAt(vec2 q){ float s=0.; for(int i=0;i<3;i++){ vec4 c=cell[i]; if(abs(c.w)>.01) s=max(s,abs(c.w)*smoothstep(c.z*2.1,c.z*.6,distance(q,c.xy))); } return s; }
+  float dens(vec3 p,float y0,float lod){ float h=(p.y-y0)/SLAB; if(h<0.||h>1.) return 0.; vec2 uv=p.xz*.00031+vec2(time*.0017,time*.0009); float st=max(gStorm,dark*.75);
+    float b=textureLod(nt,uv,lod).r, d=b-mix(.575,.3,st)-h*h*mix(.3,.2,st)-(1.-smoothstep(0.,.09,h))*.22; if(d<=0.) return 0.;
+    d-=(1.-textureLod(nt,uv*6.3+vec2(p.y*.0021,-p.y*.0013),lod).g)*.17*(.35+h*.9); return clamp(d*6.5,0.,1.); }
+  void main(){ vec3 rd=vW-camPos; float dv=length(rd); if(dv>6800.) discard; rd/=dv; float bend=vW.y-640., y0=560.+bend, up=rd.y;
+    if(abs(up)<.004) up=up<0.?-.004:.004; float ta=(y0-camPos.y)/up, tb=(y0+SLAB-camPos.y)/up, t0=max(min(ta,tb),0.), t1=max(ta,tb); t1=min(t1,t0+1500.); if(t1<=t0) discard;
+    gStorm=stormAt(vW.xz+(textureLod(nt,vW.xz*.0011,0.).rg-.45)*420.); float lod=clamp(t0/2400.,0.,2.5), n=float(STEPS), st=(t1-t0)/n, j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+    float T=1., low=1.-smoothstep(.06,.4,sunDir.y), sk=max(gStorm,dark*.75); vec3 col=vec3(0.);
+    vec3 sunlit=mix(mix(vec3(1.5,1.4,1.24),vec3(1.75,.85,.46),low*.85),vec3(.4,.42,.46),sk*.85), shade=mix(vec3(.4,.5,.66),vec3(.1,.115,.145),sk);
+    float mu=max(dot(rd,sunDir),0.), hg=.72+1.1*pow(mu,6.)+2.2*pow(mu,40.);
+    for(int i=0;i<STEPS;i++){ vec3 p=camPos+rd*(t0+(float(i)+j)*st); float d=dens(p,y0,lod); if(d<=0.) continue; float h=(p.y-y0)/SLAB;
+      float s1=dens(p+sunDir*46.,y0,lod+.5), lit=exp(-(s1*1.5+d*.5))*(.62+.55*h); vec3 c=mix(shade*(.62+.6*h),sunlit*hg,lit);
+      float fl=flash.w*exp(-distance(p.xz,flash.xy)/210.); c=c*mix(1.,.05,night)+vec3(.018,.018,.045)*night+vec3(1.5,1.7,2.6)*fl;
+      float a=1.-exp(-d*st*.021); col+=T*a*c; T*=1.-a; if(T<.03) break; }
+    float al=1.-T; if(al<.004) discard; col/=al; float f=1.-exp(-fogD*fogD*dv*dv*.2); float below=step(camPos.y,vW.y); col=mix(col,fogColor*1.08,f*below+f*.5*(1.-below));
+    gl_FragColor=vec4(col,al*(1.-smoothstep(3800.,6700.,dv))*fade); ${OUT} }`
 }));
 clouds.position.y = 640; clouds.frustumCulled = false; clouds.renderOrder = 2; scene.add(clouds);
 

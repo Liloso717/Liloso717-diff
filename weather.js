@@ -6,12 +6,6 @@
 //  Landslide (boulders rolling down a slope near you)  · Volcano (the island volcano off the west coast erupts lava bombs)
 // Thunder and lightning, meteor showers, comets and asteroids were already in (nature.js, skyfall.js).
 const WEATHER = { state: 'sunny', k: 0, next: 120, fogMul: 1, force: null };
-const WXP = (() => {
-  const N = 1800, pos = new Float32Array(N * 3); for (let i = 0; i < N; i++) { pos[i * 3] = rand(-50, 50); pos[i * 3 + 1] = rand(-10, 40); pos[i * 3 + 2] = rand(-50, 50); }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3));
-  const m = new T.PointsMaterial({ size: 0.16, map: puffTex, color: 0xb8ccff, transparent: true, opacity: 0, depthWrite: false });
-  const p = new T.Points(g, m); p.frustumCulled = false; p.visible = false; scene.add(p); return { N, pos, g, m, p };
-})();
 function weatherSet(s) { if (s === WEATHER.state) return; WEATHER.state = s; comms('Met Section', s === 'rain' ? 'Rain moving in over the battlefield.' : s === 'snow' ? 'Temperature crashing. Snow incoming.' : 'Skies clearing. Sun is coming back out.', 'cmd'); }
 function updateWeather(dt) {
   if (GAME.state === 'menu' && GAME.clock < 10) return;
@@ -22,11 +16,7 @@ function updateWeather(dt) {
   if (on > 0) WEATHER.lastP = want;
   WEATHER.fogMul = 1 + k * (snow ? 2.4 : 1.1) + (ev && ev.key === 'blizzard' ? 2 * k : 0);
   sun.intensity *= 1 - k * (snow ? 0.25 : 0.45); FOG.lerp(_dc.setHex(snow ? 0xdfe6ee : 0x46505c), k * 0.5); scene.fog.color.copy(FOG); skyU.horizon.value.lerp(_dc, k * 0.5);
-  WXP.p.visible = k > 0.02 && camera.position.y < 500; if (!WXP.p.visible) return;
-  const wind = ev && ev.key === 'hurricane' ? 22 : snow ? 1.5 : 3;
-  WXP.m.color.setHex(snow ? 0xffffff : 0xa8bcff); WXP.m.size = snow ? 0.28 : 0.13; WXP.m.opacity = k * (snow ? 0.9 : 0.75); WXP.p.position.copy(camera.position);
-  const P = WXP.pos; for (let i = 0; i < WXP.N; i++) { const j = i * 3; P[j] += (wind + Math.sin(TIME + i) * (snow ? 1 : 0.3)) * dt; P[j + 1] -= (snow ? 2.2 + (i % 4) * 0.4 : 30 + (i % 5) * 3) * dt; P[j + 2] += Math.cos(TIME * 0.7 + i) * (snow ? 0.9 : 0.2) * dt; if (P[j + 1] < -10) P[j + 1] += 50; if (P[j] > 50) P[j] -= 100; if (P[j] < -50) P[j] += 100; if (P[j + 2] > 50) P[j + 2] -= 100; if (P[j + 2] < -50) P[j + 2] += 100; }
-  WXP.g.attributes.position.needsUpdate = true;
+  wxFall(dt, k, snow, ev && ev.key === 'hurricane' ? 22 : snow ? 1.5 : 3); /* sky.js: what falls */
 }
 /* ---------- the island volcano off the west coast ---------- */
 const VOLC = (() => {
