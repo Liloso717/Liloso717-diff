@@ -20,3 +20,5 @@ Soldier model: made with Tripo 3D on YouArt for this game (`soldierdata.js`), ri
 Biggs (hero): made with Nano Banana 3 and Tripo 3D on YouArt (`herodata.js`), rigged in `hero.js`.
 
 Tank: made with Tripo 3D on YouArt (`tankdata.js`), turret and recoil in `tank.js`.
+
+Troop truck and fighter jet: made with Tripo 3D on YouArt (`vehdata.js`), wheels, bed and missiles in `rigs.js`.

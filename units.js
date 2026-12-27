@@ -264,7 +264,7 @@ class Soldier extends Ent {
         if (!this.isPlayer && !this.mount.hideRiders) {
           this.think -= dt; if (this.think <= 0) { this.think = 0.5; this.target = findTarget(this, 150, e => e.kind === 'soldier') || findTarget(this, 150, isGroundVeh); if (!this.goalCP || Math.random() < 0.05) this.pickGoal(); }
           if (this.target && !this.target.alive) this.target = null;
-          this.yaw = this.target ? Math.atan2(this.target.pos.x - this.pos.x, this.target.pos.z - this.pos.z) : this.mount.yaw;
+          this.yaw = this.target ? Math.atan2(this.target.pos.x - this.pos.x, this.target.pos.z - this.pos.z) : this.mount.faceYaw ? this.mount.faceYaw(this) : this.mount.yaw;
           this.cool -= dt; if (this.target && this.cool <= 0) { shootBullet(this, this.muzzle(_v1), this.target, 0.3, 13); this.burst--; if (this.burst <= 0) { this.burst = 4; this.cool = rand(0.7, 1.4); } else this.cool = 0.12; }
         }
         this.animate(dt, 0); if (this.mount.kind === 'cling') this.clingPose(); else this.ridePose(); return;
@@ -629,23 +629,11 @@ class Gunship extends Ent {
 class Fighter extends Ent {
   constructor(team, orbital) {
     super('fighter', team); this.maxHp = this.hp = 160; this.radius = 5.5; this.cull = 8; this.bulletMul = 0.5; this.orbital = !!orbital;
-    const M = MAT[team]; const r = new T.Group(); const add = (g, m, x, y, z, ry = 0, rz = 0) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(0, ry, rz); o.castShadow = true; r.add(o); return o; };
-    if (team === 1) {
-      add(new T.CylinderGeometry(0.25, 1.15, 10, 8).rotateX(Math.PI / 2), M.armor, 0, 0, 0);
-      add(new T.SphereGeometry(0.9, 10, 8).scale(0.8, 0.6, 1.8), MAT_GLASS, 0, 0.6, 1.2);
-      add(new T.BoxGeometry(10, 0.22, 3.4), M.trim, 0, -0.1, -1.6); add(new T.BoxGeometry(0.22, 2, 2.2), M.dark, 1, 1, -4, 0, 0.3); add(new T.BoxGeometry(0.22, 2, 2.2), M.dark, -1, 1, -4, 0, -0.3);
-      for (const sx of [-1, 1]) { add(new T.CylinderGeometry(0.12, 0.12, 3, 6).rotateX(Math.PI / 2), MAT_GUN, sx * 5, -0.1, 0.4); add(new T.CylinderGeometry(0.55, 0.55, 3, 10).rotateX(Math.PI / 2), M.dark, sx * 1.1, 0, -4.4); }
-    } else {
-      add(new T.BoxGeometry(1.8, 1.2, 9).translate(0, 0, 0), M.armor, 0, 0, 0); add(new T.ConeGeometry(0.9, 3, 4).rotateX(Math.PI / 2), M.dark, 0, 0, 5.8);
-      add(new T.BoxGeometry(4.5, 0.2, 2.6), M.armor, 2.6, 0, -1.2, 0.45); add(new T.BoxGeometry(4.5, 0.2, 2.6), M.armor, -2.6, 0, -1.2, -0.45);
-      add(new T.BoxGeometry(0.2, 1.8, 2.6), M.dark, 0, 1.1, -3.4); add(new T.BoxGeometry(1.4, 0.12, 3), M.glow, 0, 0.62, 1);
-      for (const sx of [-1, 1]) { add(new T.CylinderGeometry(0.12, 0.12, 3, 6).rotateX(Math.PI / 2), MAT_GUN, sx * 4.4, 0, 1.4); add(new T.CylinderGeometry(0.55, 0.55, 2.6, 10).rotateX(Math.PI / 2), M.dark, sx * 0.9, 0, -4.4); }
-    }
-    for (const sx of [-1, 1]) { const flame = new T.Mesh(new T.ConeGeometry(0.5, 4, 10, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -7.6), MAT[team].add); flame.position.x = sx * (team === 1 ? 1.1 : 0.9); r.add(flame); }
+    const J = buildJetModel(team), r = J.root; this.jetF = J.flame; this.jetS = J.shell; /* the model is in rigs.js */
     this.obj = r; this.dir = new V3(0, 0, 1); this.speed = 95; this.upv = new V3(0, 1, 0); this.cool = 0; this.think = 0; this.gun = 0; this.mcool = rand(4, 8); this.roll = 0; this.role = 'dog'; this.wp = new V3(); this.wpT = 0; this.rollExtra = 0;
   }
   spawnAt(p, dir) { this.pos.copy(p); this.dir.copy(dir || _v1.set(0, 0, this.team === 1 ? -1 : 1)).normalize(); this.speed = 95; const r = Math.random(); this.role = this.orbital ? 'orbit' : r < 0.55 ? 'dog' : r < 0.82 ? 'strike' : 'cap'; }
-  die(src) { this.deadT = 0; this.spin = rand(3, 7) * (Math.random() < 0.5 ? -1 : 1); fxExplosion(this.pos, 1.8); if (!this.isPlayer && !this.noRespawn) SPAWNER.queue(this.orbital ? 'ofighter' : 'fighter', this.team, 14); }
+  die(src) { this.deadT = 0; this.jetS.material = RIG.jm.x; this.jetF.visible = false; this.spin = rand(3, 7) * (Math.random() < 0.5 ? -1 : 1); fxExplosion(this.pos, 1.8); if (!this.isPlayer && !this.noRespawn) SPAWNER.queue(this.orbital ? 'ofighter' : 'fighter', this.team, 14); }
   orient(dt, turnVec) {
     _v1.copy(UP).addScaledVector(turnVec, 0.9); if (this.orbital) _v1.addScaledVector(turnVec, 1);
     _v1.addScaledVector(this.dir, -_v1.dot(this.dir)).normalize();
@@ -653,7 +641,7 @@ class Fighter extends Ent {
     _v2.crossVectors(this.upv, this.dir).normalize(); _v3.crossVectors(this.dir, _v2);
     _m.makeBasis(_v2, _v3, this.dir); this.obj.quaternion.setFromRotationMatrix(_m);
     if (this.rollExtra) { _q.setFromAxisAngle(ZAX, this.rollExtra); this.obj.quaternion.multiply(_q); }
-    this.obj.position.copy(this.pos);
+    this.obj.position.copy(this.pos); if (this.alive) jetBurn(this);
   }
   steer(dt, desired, rate) {
     const ang = this.dir.angleTo(desired); if (ang < 1e-4) return _v4.set(0, 0, 0);
@@ -715,6 +703,7 @@ class Fighter extends Ent {
     this.pos.addScaledVector(this.dir, this.speed * dt); this.vel.copy(this.dir).multiplyScalar(this.speed);
     if (this.pos.y < groundY(this.pos.x, this.pos.z) + 1.5) { this.lastHitBy = null; this.damage(9999, this, 'crash'); }
     this.orient(dt, tv);
+    if (tv.lengthSq() > 0.5 && !this.orbital && Math.random() < (LOW_END ? 0.25 : 0.6)) for (const sx of [-1, 1]) { _v3.set(sx * 5.4, 0, -1.8).applyQuaternion(this.obj.quaternion).add(this.pos); FXS.spawn(_v3.x, _v3.y, _v3.z, 0, 0, 0, 0.7, 0.25, 0.7, 0.95, 0.97, 1, 0.9, 0.94, 1, 0.3, 0, 0); } /* vapour off the wingtips in a hard turn */
     if (this.pos.y - gy < 40 && Math.random() < 0.4) fxDust(_v3.set(this.pos.x, gy, this.pos.z), 1, 4, 10);
   }
 }

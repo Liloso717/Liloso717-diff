@@ -29,14 +29,16 @@ function transportGeo(cap) { // one cached, merged model per seat count: hull tu
 const _tq = new V3();
 class Transport extends Speeder {
   constructor(cap, team) {
-    super(team); const G = transportGeo(cap);
+    super(team); const rig = rigged(cap) ? buildTruckModel(cap, team) : null, G = rig || transportGeo(cap); this.rig = rig; /* 5 to 16 seats: the wheeled truck (rigs.js) */
     this.kind = 'transport'; this.cap = cap; this.name = TR_NAMES[cap]; this.seats = G.seats; this.len = G.len; this.wid = G.wid; this.hh = G.hh;
-    const r = new T.Group(), body = new T.Group(); r.add(body);
-    for (const k in G.geos) { const m = new T.Mesh(G.geos[k], TR_MAT[team][k]); m.castShadow = k === 'paint'; body.add(m); }
+    const r = rig ? rig.root : new T.Group(), body = rig ? rig.body : new T.Group(); if (!rig) r.add(body); else this.leanMul = -0.1;
+    if (!rig) for (const k in G.geos) { const m = new T.Mesh(G.geos[k], TR_MAT[team][k]); m.castShadow = k === 'paint'; body.add(m); }
     this.obj = r; this.body = body; this.flames = []; this.riders = new Array(cap).fill(null);
     this.radius = Math.max(G.len, G.wid) * 0.5; this.cull = this.radius + 2; this.aimOff = 1; this.maxHp = this.hp = 350 + cap * 110; this.bulletMul = 0.25;
     this.spdMul = TR_SPD[cap]; this.camD = 6 + G.len * 0.75; this.camUp = 3 + G.hh * 1.5; this.settleT = 0;
   }
+  drive(dt, thr, steer, boost) { super.drive(dt, thr, steer, boost); if (this.rig) rigRoll(this, dt); }
+  faceYaw(who) { const i = this.riders.indexOf(who); return this.rig && i > 0 ? this.yaw - Math.sign(this.seats[i].x) * Math.PI / 2 : this.yaw; } /* on the benches they face each other */
   local(v, out) { return out.copy(v).applyQuaternion(this.obj.quaternion).add(this.pos); }
   saddle(out, who) { const i = this.riders.indexOf(who); this.local(this.seats[Math.max(0, i)], out); out.y -= 0.3; return out; }
   seat(s, i) {
@@ -60,7 +62,7 @@ class Transport extends Speeder {
   }
   die(src) {
     for (let i = 0; i < this.cap; i++) { const s = this.riders[i]; if (s) { this.unseat(i); s.damage(s.isPlayer ? 60 : 45, src, 'splash'); } }
-    fxExplosion(this.pos, 1.4 + this.cap * 0.07); startTumble(this, this.fwd(_v1), Math.max(6, this.speed * 0.6), 1);
+    if (this.rig) rigWreck(this); fxExplosion(this.pos, 1.4 + this.cap * 0.07); startTumble(this, this.fwd(_v1), Math.max(6, this.speed * 0.6), 1);
   }
   update(dt) {
     if (!this.alive) { if (this.tumble) tumbleStep(this, dt, this.radius); if (!this.tumble || this.tumble.t > 20) this.remove = true; return; }

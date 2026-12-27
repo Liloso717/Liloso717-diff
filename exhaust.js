@@ -17,7 +17,7 @@ const EXH = {
 const BURN = { t: 0, sayT: 0, list: [] };
 const _xd = new V3();
 function exhaustOf(v) { // → { jetLen, fwd (unit, xz + y for fighters), agl } or null when cold
-  const C = EXH[v.kind]; if (!C || !v.alive || v.parked || v.tumble) return null;
+  const C = EXH[v.kind]; if (v.rig) return null; /* wheels, not jets */ if (!C || !v.alive || v.parked || v.tumble) return null;
   const last = v._exP || (v._exP = v.pos.clone()); const sp = v.pos.distanceTo(last) / 0.1; last.copy(v.pos);
   const agl = v.pos.y - surfY(v.pos.x, v.pos.z, v.pos.y + 1);
   if (C.low && agl > C.low) return null; // fighters only scorch the ground when they are low
