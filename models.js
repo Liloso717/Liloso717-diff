@@ -157,142 +157,9 @@ const HMAT = {
 
 function buildHeroModel() {
   const root = new T.Group(), body = new T.Group(); root.add(body);
-  const M = HMAT; const zs = 0.68;
-  /* --- torso, coat, belt, chain (static) --- */
-  const b = bucket();
-  b.add('leather', xf(lathe([[0.158, 0.95], [0.172, 1.03], [0.19, 1.15], [0.222, 1.32], [0.232, 1.44], [0.205, 1.54], [0.12, 1.62], [0.065, 1.66]], 24), [0, 0, 0], [0, 0, 0], [1, 1, zs]));
-  // back yoke: a stitched leather panel across the shoulder blades with bronze piping
-  b.add('leatherDark', xf(lathe([[0.226, 1.36], [0.234, 1.44], [0.21, 1.53]], 18, Math.PI * 0.62, Math.PI * 0.76), [0, 0, -0.004], [0, 0, 0], [1.02, 1, zs + 0.03]));
-  b.add('bronze', tube([-0.6, -0.3, 0, 0.3, 0.6].map(a => [Math.sin(Math.PI + a) * 0.232, 1.36 + Math.abs(a) * 0.06, Math.cos(Math.PI + a) * 0.232 * (zs + 0.035)]), 0.005, 16, 4));
-  for (const sx of [-1, 1]) { // lapels with bronze piping
-    b.add('leatherDark', xf(rbox(0.09, 0.34, 0.025, 0.01, 2), [sx * 0.07, 1.42, 0.135], [0.12, sx * 0.25, sx * 0.32]));
-    b.add('bronze', tube([[sx * 0.025, 1.6, 0.13], [sx * 0.07, 1.48, 0.15], [sx * 0.11, 1.3, 0.145], [sx * 0.105, 1.05, 0.13]], 0.006, 14, 4));
-    b.add('bronze', tube([[sx * 0.04, 1.2, 0.143], [sx * 0.06, 1.12, 0.14], [sx * 0.06, 1.0, 0.13]], 0.005, 8, 4));
-  }
-  b.add('black', xf(new T.CylinderGeometry(0.188, 0.185, 0.075, 28, 1, true), [0, 1.0, 0], [0, 0, 0], [1, 1, zs + 0.03]));
-  b.add('bronze', xf(rbox(0.07, 0.06, 0.02, 0.008, 2), [0, 1.0, 0.13]));
-  for (const sx of [-1, 1]) b.add('leatherDark', xf(rbox(0.07, 0.09, 0.05, 0.01, 2), [sx * 0.15, 0.99, 0.08], [0, sx * 0.5, 0]));
-  for (const sx of [-1, 1]) { // layered bronze pauldrons over leather: the broad shoulders that carry the silhouette
-    const P = [sx * 0.268, 1.552, -0.008], rz = -sx * 0.34, S = [1, 0.7, 1.12];
-    b.add('leatherDark', xf(new T.SphereGeometry(0.152, 18, 8, 0, Math.PI * 2, 0, Math.PI * 0.52), [P[0], P[1] - 0.03, P[2]], [0, 0, rz], [1.04, 0.64, 1.14]));
-    b.add('bronze', xf(new T.SphereGeometry(0.142, 22, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), P, [0, 0, rz], S));
-    b.add('gold', xf(xf(new T.TorusGeometry(0.137, 0.0075, 5, 32), [0, 0.034, 0], [Math.PI / 2, 0, 0]), P, [0, 0, rz], S));
-    b.add('bronze', xf(xf(rbox(0.02, 0.026, 0.25, 0.009, 1), [0, 0.138, 0]), P, [0, 0, rz], S));
-    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + 0.3; b.add('gold', xf(xf(new T.SphereGeometry(0.0085, 6, 4), [Math.cos(a) * 0.129, 0.05, Math.sin(a) * 0.129]), P, [0, 0, rz], S)); }
-    for (let i = 1; i <= 2; i++) { // lames stepping down the upper arm
-      b.add('bronze', xf(new T.CylinderGeometry(0.124 + i * 0.012, 0.14 + i * 0.013, 0.052, 22, 1, true), [P[0] + sx * (0.022 + i * 0.026), P[1] - 0.032 - i * 0.044, P[2]], [0, 0, rz - sx * 0.1 * i], [1, 1, 1.1]));
-      b.add('gold', xf(new T.TorusGeometry(0.14 + i * 0.013, 0.0045, 4, 26), [P[0] + sx * (0.022 + i * 0.026), P[1] - 0.058 - i * 0.044, P[2]], [Math.PI / 2, 0, rz - sx * 0.1 * i], [1, 1.1, 1]));
-    }
-    // cape clasp at the collarbone
-    b.add('gold', xf(new T.CylinderGeometry(0.03, 0.03, 0.012, 16), [sx * 0.15, 1.585, 0.085], [Math.PI / 2 - 0.5, 0, 0]));
-    b.add('bronze', xf(new T.TorusGeometry(0.031, 0.006, 5, 16), [sx * 0.15, 1.585, 0.09], [-0.5, 0, 0]));
-  }
-  b.add('gold', tube([[-0.15, 1.585, 0.1], [0, 1.555, 0.135], [0.15, 1.585, 0.1]], 0.004, 10, 4));
-  b.add('leatherDS', lathe([[0.1, 1.6], [0.125, 1.68], [0.16, 1.76], [0.19, 1.8]], 22, 0.55, Math.PI * 2 - 1.1));
-  b.add('bronze', tube([[0.19 * Math.sin(0.55), 1.8, 0.19 * Math.cos(0.55)], [0.19 * Math.sin(Math.PI), 1.8, -0.19], [-0.19 * Math.sin(0.55), 1.8, 0.19 * Math.cos(0.55)]], 0.006, 18, 4));
-  // chain of iced links
-  { const pts = []; for (let i = 0; i <= 40; i++) { const t = i / 40, th = lerp(-1.35, 1.35, t); const f = 1 - Math.abs(th) / 1.35; pts.push(V(Math.sin(th) * 0.17, 1.62 - Math.pow(f, 1.3) * 0.25, Math.cos(th) * 0.12 + 0.04 + f * 0.03)); }
-    const curve = new T.CatmullRomCurve3(pts); const link = new T.TorusGeometry(0.022, 0.0085, 6, 12);
-    for (let i = 0; i < 30; i++) { const t = i / 29; const p = curve.getPoint(t), tg = curve.getTangent(t); _q.setFromUnitVectors(V(1, 0, 0), tg); if (i % 2) _q2.setFromAxisAngle(V(1, 0, 0), Math.PI / 2); else _q2.identity(); _q.multiply(_q2); b.add('ice', xfq(link, p, _q)); } }
-  b.add('ice', xf(new T.TorusGeometry(0.02, 0.008, 6, 12), [0, 1.36, 0.19], [0, 0, 0]));
-  b.add('ice', xf(rbox(0.13, 0.17, 0.028, 0.012, 2), [0, 1.24, 0.2]));
-  b.add('ice', xf(new T.SphereGeometry(0.045, 14, 12), [0, 1.25, 0.21], [0, 0, 0], [0.85, 1.15, 0.5]));
-  b.add('black', xf(rbox(0.06, 0.014, 0.01, 0.004, 1), [0, 1.27, 0.232]));
-  b.add('teeth', xf(rbox(0.04, 0.008, 0.008, 0.003, 1), [0, 1.23, 0.235]));
-  for (let i = 0; i < 16; i++) { const x = -0.07 + i * 0.0093; const len = 0.12 + Math.sin(i * 1.7) * 0.03 + 0.05 * (1 - Math.abs(x) / 0.07); b.add('gold', tube([[x * 0.8, 1.33, 0.205], [x, 1.25, 0.215], [x * 1.05, 1.33 - len, 0.21]], 0.0055, 6, 4)); }
-  bakeInto(body, b, M, ['leather', 'leatherDark', 'leatherDS', 'black']);
-  /* --- coat skirt, open at the front, swings while walking --- */
-  const skirt = new T.Group(); skirt.position.y = 0.99; body.add(skirt);
-  { // four tails: hip slits so the legs read in profile, a rear vent so they read from behind
-    const sb = bucket(), zk = 0.8;
-    for (const [a0, a1, L] of [[0.3, 1.42, 0.46], [1.64, 3.06, 0.53], [3.22, 4.64, 0.53], [4.86, 5.98, 0.46]]) {
-      const prof = [[0.19, 0], [0.213, -0.12], [0.245, -0.27], [0.28, -L + 0.07], [0.293, -L]];
-      sb.add('leatherDS', xf(lathe(prof, 10, a0, a1 - a0), [0, 0, 0], [0, 0, 0], [1, 1, zk]));
-      const edge = phi => prof.map(([r, y]) => [Math.sin(phi) * r * 1.008, y, Math.cos(phi) * r * zk * 1.008]);
-      sb.add('bronze', tube(edge(a0), 0.0055, 8, 4)); sb.add('bronze', tube(edge(a1), 0.0055, 8, 4));
-      const hem = []; for (let i = 0; i <= 8; i++) { const ph = lerp(a0, a1, i / 8); hem.push([Math.sin(ph) * 0.295, -L + 0.004, Math.cos(ph) * 0.295 * zk]); } sb.add('bronze', tube(hem, 0.0075, 16, 4));
-      const mid = (a0 + a1) / 2; sb.add('bronze', tube(prof.slice(1, 4).map(([r, y]) => [Math.sin(mid) * r * 1.01, y, Math.cos(mid) * r * zk * 1.01]), 0.003, 6, 3));
-    }
-    bakeInto(skirt, sb, M, ['leatherDS']); }
-  /* --- head --- */
-  const head = new T.Group(); head.position.set(0, 1.68, 0.01); body.add(head);
-  { const hb = bucket();
-    const face = new T.SphereGeometry(0.112, 30, 22); const p = face.attributes.position;
-    for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); y *= 1.2; if (y < 0) { const k = -y / 0.134; x *= 1 - k * 0.32; z *= 1 - k * 0.1; if (z > 0) z += k * 0.012; } if (z < 0) z *= 1.1; if (z > 0.05 && Math.abs(y) < 0.03) z += 0.006 * (1 - Math.abs(y) / 0.03); if (z > 0.06 && y > 0.02 && y < 0.05) z += 0.008; p.setXYZ(i, x, y, z); }
-    face.computeVertexNormals(); hb.add('skin', xf(face, [0, 0.16, 0]));
-    hb.add('skin', xf(new T.CylinderGeometry(0.06, 0.068, 0.12, 14), [0, 0.03, -0.01]));
-    hb.add('skin', xf(new T.ConeGeometry(0.02, 0.048, 10), [0, 0.165, 0.118], [Math.PI / 2 - 0.35, 0, 0], [1.25, 1, 1]));
-    hb.add('skin', xf(new T.SphereGeometry(0.017, 10, 8), [0, 0.15, 0.123], [0, 0, 0], [1.6, 0.85, 1]));
-    for (const sx of [-1, 1]) hb.add('skin', xf(new T.SphereGeometry(0.024, 10, 8), [sx * 0.104, 0.165, -0.005], [0, 0, 0], [0.45, 1, 0.75]));
-    hb.add('skin', xf(new T.TorusGeometry(0.036, 0.0085, 6, 18, Math.PI), [0, 0.117, 0.098], [Math.PI + 0.25, 0, 0], [1.15, 0.75, 1]));
-    hb.add('teeth', xf(new T.CylinderGeometry(0.052, 0.052, 0.018, 18, 1, false, -0.62, 1.24), [0, 0.112, 0.055]));
-    hb.add('hair', xf(rbox(0.05, 0.024, 0.03, 0.01, 2), [0, 0.072, 0.105]));
-    hb.add('hair', xf(rbox(0.065, 0.008, 0.012, 0.004, 1), [0, 0.137, 0.118], [0, 0, 0]));
-    for (const sx of [-1, 1]) { hb.add('glass', xf(new T.CylinderGeometry(0.035, 0.032, 0.008, 22), [sx * 0.044, 0.188, 0.117], [Math.PI / 2, 0, sx * -0.05], [1.3, 1, 1])); hb.add('steel', xf(rbox(0.009, 0.008, 0.11, 0.003, 1), [sx * 0.098, 0.192, 0.065], [0, sx * -0.08, 0])); }
-    hb.add('steel', xf(rbox(0.03, 0.006, 0.006, 0.002, 1), [0, 0.2, 0.123]));
-    hb.add('steel', xf(rbox(0.165, 0.006, 0.006, 0.002, 1), [0, 0.215, 0.118]));
-    // fedora: pinched crown, side-curled brim, band
-    const hat = lathe([[0.315, 0], [0.31, 0.008], [0.2, 0.012], [0.165, 0.016], [0.168, 0.1], [0.155, 0.155], [0.1, 0.175], [0.03, 0.172], [0, 0.165]], 32); const hp = hat.attributes.position;
-    for (let i = 0; i < hp.count; i++) { let x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i) * 1.12; const r = Math.hypot(x, z); if (r > 0.2) y += Math.pow(Math.abs(x) / 0.315, 3) * 0.05 - (z > 0 ? 0.012 : 0); if (y > 0.09 && z > 0.05) x *= 0.86; if (y > 0.15) y -= Math.abs(x) * 0.1; hp.setXYZ(i, x, y, z); }
-    hat.computeVertexNormals(); hb.add('black', xf(hat, [0, 0.265, -0.005], [-0.06, 0, 0]));
-    hb.add('leatherDark', xf(new T.CylinderGeometry(0.17, 0.17, 0.035, 30, 1, true), [0, 0.3, -0.005], [-0.06, 0, 0], [1, 1, 1.12]));
-    bakeInto(head, hb, M, ['skin', 'black']); }
-  // locs: three swaying bundles of rope-twisted dreads
-  const locs = [];
-  for (const side of ['L', 'R', 'B']) {
-    const g = new T.Group(); g.position.set(0, 0.26, 0); head.add(g); const lb = bucket();
-    for (let i = 0; i < 46; i++) {
-      const a = Math.PI * 0.2 + (i / 45) * Math.PI * 1.6; const s = Math.sin(a), c = Math.cos(a);
-      const grp = s > 0.35 ? 'L' : s < -0.35 ? 'R' : 'B'; if (grp !== side) continue;
-      const front = c > 0.1; const len = front ? rand(0.36, 0.5) : rand(0.42, 0.62); const j = () => rand(-0.012, 0.012);
-      const pts = [[s * 0.118, -0.04, c * 0.11 - 0.01], [s * 0.15 + j(), -0.12, c * 0.13 + j()], [s * (0.175 + (front ? 0.02 : 0)) + j(), -0.24, c * (front ? 0.17 : 0.15) + j()], [s * (0.19 + (front ? 0.01 : 0.02)) + j(), -0.04 - len, c * (front ? 0.2 : 0.17) + j()]];
-      lb.add('hair', tube(pts, rand(0.011, 0.015), 12, 5));
-      if (i % 5 === 0) { const p = pts[3]; lb.add('gold', xf(new T.CylinderGeometry(0.016, 0.016, 0.02, 10), [p[0], p[1] + 0.06, p[2]])); }
-    }
-    bakeInto(g, lb, M, []); g.userData.ph = side === 'L' ? 0 : side === 'R' ? 2 : 4; locs.push(g);
-  }
-  /* --- legs: flared trousers, knee panels, boots --- */
-  const legs = [];
-  for (const sx of [-1, 1]) {
-    const thigh = new T.Group(); thigh.position.set(sx * 0.105, 0.98, 0); body.add(thigh);
-    const tb = bucket(); tb.add('trousers', xf(lathe([[0.1, 0.03], [0.106, -0.08], [0.098, -0.28], [0.087, -0.44], [0.082, -0.5]], 16), [0, 0, 0], [0, 0, 0], [1, 1, 0.92]));
-    tb.add('bronze', tube([[sx * 0.098, -0.03, 0.0], [sx * 0.102, -0.25, 0.0], [sx * 0.088, -0.46, 0.0]], 0.0035, 8, 3)); bakeInto(thigh, tb, M, ['trousers']);
-    const shin = new T.Group(); shin.position.y = -0.47; thigh.add(shin);
-    const sb = bucket(); // knee-high riding boot with a bronze knee cop and buckled straps
-    sb.add('black', lathe([[0.097, 0.04], [0.1, 0.0], [0.093, -0.09], [0.086, -0.2], [0.076, -0.34], [0.071, -0.42], [0.074, -0.45]], 18));
-    sb.add('black', xf(new T.CylinderGeometry(0.104, 0.098, 0.03, 18, 1, true), [0, 0.035, 0]));
-    sb.add('leatherDark', xf(rbox(0.13, 0.13, 0.03, 0.012, 2), [0, 0.0, 0.08], [-0.12, 0, 0]));
-    sb.add('bronze', xf(new T.SphereGeometry(0.066, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), [0, 0.0, 0.085], [Math.PI / 2 - 0.12, 0, 0], [1, 1.12, 0.55]));
-    sb.add('bronze', xf(new T.TorusGeometry(0.064, 0.005, 4, 20), [0, 0.0, 0.088], [-0.12, 0, 0], [1, 1.12, 1]));
-    for (const y of [-0.17, -0.31]) { const r = y < -0.2 ? 0.08 : 0.089; sb.add('leatherDark', xf(new T.TorusGeometry(r, 0.0085, 4, 22), [0, y, 0], [Math.PI / 2, 0, 0])); sb.add('bronze', xf(rbox(0.026, 0.03, 0.012, 0.004, 1), [sx * r * 0.82, y, r * 0.55], [0, sx * 0.95, 0])); }
-    sb.add('black', xf(rbox(0.105, 0.08, 0.26, 0.035, 2), [0, -0.452, 0.04]));
-    sb.add('leatherDark', xf(rbox(0.116, 0.024, 0.278, 0.01, 1), [0, -0.49, 0.042])); sb.add('leatherDark', xf(rbox(0.1, 0.045, 0.07, 0.01, 1), [0, -0.468, -0.055]));
-    sb.add('bronze', xf(rbox(0.09, 0.012, 0.04, 0.005, 1), [0, -0.432, 0.16], [0.35, 0, 0]));
-    bakeInto(shin, sb, M, ['black']); legs.push({ thigh, shin });
-  }
-  /* --- arms: right arm grips the energy blade, left has the wrist blaster --- */
-  const arms = [];
-  const gloveFingers = (hb, grip) => {
-    hb.add('black', xf(rbox(0.075, 0.085, 0.034, 0.012, 2), [0, -0.05, 0]));
-    for (let f = 0; f < 4; f++) { const x = -0.027 + f * 0.018; if (grip) hb.add('black', xf(new T.TorusGeometry(0.02, 0.0085, 6, 10, Math.PI * 1.3), [x, -0.1, 0.008], [0, Math.PI / 2, Math.PI * 0.85])); else { hb.add('black', xf(new T.CylinderGeometry(0.0085, 0.0085, 0.05, 6), [x, -0.115, 0.004], [0.12, 0, 0])); hb.add('black', xf(new T.CylinderGeometry(0.008, 0.0078, 0.035, 6), [x, -0.155, 0.016], [0.45, 0, 0])); } }
-    hb.add('black', xf(new T.CylinderGeometry(0.01, 0.009, 0.05, 6), [0.04, -0.06, 0.02], [0.4, 0, 0.6]));
-  };
-  for (const sx of [1, -1]) {
-    const sh = new T.Group(); sh.position.set(sx * 0.255, 1.52, 0); body.add(sh);
-    const ub = bucket(); ub.add('leather', lathe([[0.072, 0.02], [0.078, -0.08], [0.07, -0.2], [0.062, -0.29]], 14)); bakeInto(sh, ub, M, ['leather']);
-    const el = new T.Group(); el.position.y = -0.29; sh.add(el);
-    const fb = bucket();
-    fb.add('leatherDark', lathe([[0.06, 0.01], [0.072, -0.05], [0.074, -0.12], [0.07, -0.2], [0.058, -0.26]], 16));
-    for (const y of [-0.04, -0.12, -0.2]) fb.add('bronze', xf(new T.TorusGeometry(0.073, 0.006, 5, 22), [0, y, 0], [Math.PI / 2, 0, 0]));
-    fb.add('bronze', xf(rbox(0.07, 0.14, 0.02, 0.008, 2), [0, -0.12, 0.068]));
-    fb.add('black', xf(rbox(0.04, 0.05, 0.012, 0.004, 1), [0, -0.12, 0.08]));
-    if (sx < 0) { fb.add('steel', xf(new T.CylinderGeometry(0.014, 0.016, 0.1, 10), [0, -0.17, 0.09], [Math.PI / 2, 0, 0])); fb.add('blade', xf(new T.CylinderGeometry(0.008, 0.008, 0.012, 8), [0, -0.17, 0.142], [Math.PI / 2, 0, 0])); }
-    const hand = new T.Group(); hand.position.y = -0.27; el.add(hand); const hb2 = bucket(); gloveFingers(hb2, sx > 0); bakeInto(hand, hb2, M, []);
-    bakeInto(el, fb, M, ['leatherDark']);
-    arms.push({ sh, el, hand });
-  }
+  const M = HMAT, rig = biggsBody(body), { skirt, head, locs, legs, arms } = rig; /* the figure itself: hero.js */
   // energy blade
-  const hilt = new T.Group(); hilt.position.set(0, -0.1, 0.012); hilt.rotation.x = 1.75; arms[0].hand.add(hilt);
+  const hilt = new T.Group(); hilt.position.set(0, -0.105, 0.0); hilt.rotation.x = 1.75; arms[0].hand.add(hilt);
   { const kb = bucket();
     kb.add('steel', new T.CylinderGeometry(0.022, 0.024, 0.26, 16));
     for (let i = 0; i < 7; i++) kb.add('black', xf(new T.TorusGeometry(0.024, 0.004, 5, 16), [0, -0.09 + i * 0.022, 0], [Math.PI / 2, 0, 0]));
@@ -305,7 +172,7 @@ function buildHeroModel() {
   blade.add(new T.Mesh(xf(new T.CylinderGeometry(0.05, 0.06, 1.06, 12, 1, true), [0, 0.52, 0]), M.bladeGlow));
   blade.add(new T.Mesh(xf(new T.CylinderGeometry(0.12, 0.13, 1.12, 12, 1, true), [0, 0.54, 0]), M.bladeGlow2));
   /* --- cloth cape --- */
-  const cape = new T.Group(); cape.position.set(0, 1.6, -0.07); body.add(cape);
+  const cape = new T.Group(); cape.position.set(0, 1.55, -0.1); body.add(cape);
   const cw = 20, ch = 14; const capeGeo = new T.PlaneGeometry(1, 1, cw, ch);
   const cm1 = new T.Mesh(capeGeo, M.capeOut), cm2 = new T.Mesh(capeGeo, M.capeIn); cm1.castShadow = true; cape.add(cm1, cm2); cm1.frustumCulled = cm2.frustumCulled = false;
   const capeUV = []; for (let j = 0; j <= ch; j++) for (let i = 0; i <= cw; i++) capeUV.push([i / cw, j / ch]);
@@ -355,6 +222,7 @@ function animateHero(H, dt, speed, st) {
   R.sh.rotation.set(-0.32 - sw * 1.7 - s * 0.15 * amp, sw * 1.1 * dir, 0.1 + sw * 0.35); R.el.rotation.x = -0.35 - sw * 0.4; R.hand.rotation.set(0, 0, 0);
   if (st.aimBlast > 0) { L.sh.rotation.set(-1.45, -0.15, -0.05); L.el.rotation.x = -0.1; } else { L.sh.rotation.set(s * 0.35 * amp - 0.05, 0, -0.08); L.el.rotation.x = -0.25 - amp * 0.3; }
   for (const g of H.locs) { g.rotation.x = amp * 0.25 + Math.sin(TIME * 2.2 + g.userData.ph) * 0.04 + Math.sin(H.phase) * 0.05 * amp; g.rotation.z = Math.sin(TIME * 1.7 + g.userData.ph) * 0.03; }
+  biggsFlares(H, dt);
   H.blade.scale.set(1, 0.96 + Math.random() * 0.06, 1);
   updateCape(H, speed, dt);
 }

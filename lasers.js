@@ -29,9 +29,9 @@ const LZ = { zoom: false, hold: { touch: false, mouse: false, key: false }, on: 
     for (const ev of ['touchend', 'touchcancel']) p.addEventListener(ev, e => { e.preventDefault(); LZ.hold.touch = false; }, { passive: false }); }
 }
 const _lzA = new V3(), _lzB = new V3(), _lzD = new V3();
-function lzEyes(pe) { /* the two lenses, in the world: on the Hero rig they sit on the head, 1.87 m up and just ahead of the face */
+function lzEyes(pe) { /* the two lenses, in the world: on the Hero rig they sit on the head, 1.72 m up and just ahead of the face */
   const b = pe.body || pe.obj; b.updateWorldMatrix(true, false);
-  LZ.eyes[0].set(-0.044, 1.868, 0.14); LZ.eyes[1].set(0.044, 1.868, 0.14); b.localToWorld(LZ.eyes[0]); b.localToWorld(LZ.eyes[1]);
+  LZ.eyes[0].set(-0.035, 1.715, 0.175); LZ.eyes[1].set(0.035, 1.715, 0.175); b.localToWorld(LZ.eyes[0]); b.localToWorld(LZ.eyes[1]);
 }
 function lzStart() { LZ.on = true; LZ.t = 0; LZ.tick = 0; snd('missile', PLAYER.ent.pos, 0.6); shake(0.12); for (const m of LZ.beams) m.visible = true; for (const s of LZ.glows) s.visible = true; }
 function lzStop() { LZ.on = false; for (const m of LZ.beams) m.visible = false; for (const s of LZ.glows) s.visible = false; }
