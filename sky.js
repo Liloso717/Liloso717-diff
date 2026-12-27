@@ -43,7 +43,7 @@ function wxFall(dt, k, snow, wind) { /* called by weather.js every frame with ho
 }
 /* ---------- the ground, the cloud and the light ---------- */
 const SKYW = { flash: 0, bow: 0, was: 0, dark: 0, c: new T.Color() };
-clouds.material.defines.STEPS = FALL.low ? 8 : 13; clouds.material.needsUpdate = true;
+clouds.material.defines.STEPS = FALL.low ? 10 : 14; clouds.material.needsUpdate = true;
 { const _vb = vfxBolt; vfxBolt = function (a, b, w, life, n) { _vb(a, b, w, life, n); if (a.y - b.y > 150) { cloudU.flash.value.set(a.x, a.z, 0, 1); SKYW.flash = 1; } }; } /* a strike lights its cloud from the inside */
 function skyTick(dt) {
   const S = WXG.S, C = WXG.C, k = FALL.k, here = MWX.here, wetK = !FALL.snow ? k : 0, snowK = FALL.snow ? k : 0;

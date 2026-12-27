@@ -429,11 +429,11 @@ const clouds = new T.Mesh(new T.PlaneGeometry(14000, 14000, 80, 80).rotateX(-Mat
   float stormAt(vec2 q){ float s=0.; for(int i=0;i<3;i++){ vec4 c=cell[i]; if(abs(c.w)>.01) s=max(s,abs(c.w)*smoothstep(c.z*2.1,c.z*.6,distance(q,c.xy))); } return s; }
   float dens(vec3 p,float y0,float lod){ float h=(p.y-y0)/SLAB; if(h<0.||h>1.) return 0.; vec2 uv=p.xz*.00031+vec2(time*.0017,time*.0009); float st=max(gStorm,dark*.75);
     float b=textureLod(nt,uv,lod).r, d=b-mix(.575,.3,st)-h*h*mix(.3,.2,st)-(1.-smoothstep(0.,.09,h))*.22; if(d<=0.) return 0.;
-    d-=(1.-textureLod(nt,uv*6.3+vec2(p.y*.0021,-p.y*.0013),lod).g)*.17*(.35+h*.9); return clamp(d*6.5,0.,1.); }
+    d-=(1.-textureLod(nt,uv*6.3+vec2(p.y*.0021,-p.y*.0013),lod).g)*.17*(.35+h*.9); return clamp(d*4.6,0.,1.); }
   void main(){ vec3 rd=vW-camPos; float dv=length(rd); if(dv>6800.) discard; rd/=dv; float bend=vW.y-640., y0=560.+bend, up=rd.y;
-    if(abs(up)<.004) up=up<0.?-.004:.004; float ta=(y0-camPos.y)/up, tb=(y0+SLAB-camPos.y)/up, t0=max(min(ta,tb),0.), t1=max(ta,tb); t1=min(t1,t0+1500.); if(t1<=t0) discard;
+    if(abs(up)<.004) up=up<0.?-.004:.004; float ta=(y0-camPos.y)/up, tb=(y0+SLAB-camPos.y)/up, t0=max(min(ta,tb),0.), t1=max(ta,tb); t1=min(t1,t0+1150.); if(t1<=t0) discard;
     gStorm=stormAt(vW.xz+(textureLod(nt,vW.xz*.0011,0.).rg-.45)*420.); float lod=clamp(t0/2400.,0.,2.5), n=float(STEPS), st=(t1-t0)/n, j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-    float T=1., low=1.-smoothstep(.06,.4,sunDir.y), sk=max(gStorm,dark*.75); vec3 col=vec3(0.);
+    j=.5+(j-.5)*.42; float T=1., low=1.-smoothstep(.06,.4,sunDir.y), sk=max(gStorm,dark*.75); vec3 col=vec3(0.);
     vec3 sunlit=mix(mix(vec3(1.5,1.4,1.24),vec3(1.75,.85,.46),low*.85),vec3(.4,.42,.46),sk*.85), shade=mix(vec3(.4,.5,.66),vec3(.1,.115,.145),sk);
     float mu=max(dot(rd,sunDir),0.), hg=.72+1.1*pow(mu,6.)+2.2*pow(mu,40.);
     for(int i=0;i<STEPS;i++){ vec3 p=camPos+rd*(t0+(float(i)+j)*st); float d=dens(p,y0,lod); if(d<=0.) continue; float h=(p.y-y0)/SLAB;
