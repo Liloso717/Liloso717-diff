@@ -109,48 +109,7 @@ function tkTick(dt) {
   const f = tkFind(pe); if (!f) { if (TIME - (POW.noneT || -9) > 3) { POW.noneT = TIME; banner('Nothing in reach', 'The Force needs something loose — a car on the street', 'var(--amber)'); } return; }
   tkGrab(f.c, f.d > TK_GRAB);
 }
-/* ---------- flight ---------- */
-function flyStep(dt, f, s) {
-  const P = PLAYER, e = P.ent, M = MOB;
-  POW.flyT += dt;
-  if (keys.Space && POW.flyCd <= 0) { keys.Space = false; POW.fly = false; POW.flyCd = 0.3; P.vy = 0; return; }
-  const space = e.pos.y > BARRIER_Y; /* above the barrier there is nothing to push against and nothing to slow you */
-  const dir = camDir(_pv), boost = (keys.ShiftLeft || keys.ShiftRight) ? 2.6 : 1, spd = (space ? 78 : 48) * boost;
-  const rx = -Math.cos(P.yaw), rz = Math.sin(P.yaw);
-  const vx = dir.x * f * spd + rx * s * spd * 0.7, vz = dir.z * f * spd + rz * s * spd * 0.7;
-  let vy = dir.y * f * spd + (keys.KeyX || keys.KeyC ? -26 : 0);
-  if (f <= 0.05 && !(keys.KeyX || keys.KeyC)) vy += 3; /* hover drifts gently up rather than stalling */
-  if (POW.climb > 0) { const k = Math.min(1, POW.climb); POW.climb -= dt; vy += 26 * k; }
-  if (space) { /* you are out of the air: the trail thins and the stars come up */
-    if (Math.random() < dt * 8) FXA.spawn(e.pos.x + rand(-1, 1), e.pos.y + rand(-1, 1), e.pos.z + rand(-1, 1), 0, 0, 0, 1.1, 0.5, 0.1, 0.5, 1.4, 2.6, 0.2, 0.6, 1.6, 0.8, 0, 0);
-  } else if (POW.reentry > 0) { /* and coming back down, you burn */
-    POW.reentry -= dt;
-    for (let i = 0; i < 2; i++) FXA.spawn(e.pos.x + rand(-1.2, 1.2), e.pos.y + rand(-1, 2), e.pos.z + rand(-1.2, 1.2), -vx * 0.06, -vy * 0.06 + 2, -vz * 0.06, 0.5, 1.6, 0.4, 4, 2, 0.5, 1.5, 0.4, 0.1, 1, 0.4, 0);
-    if (Math.random() < dt * 3) snd('hiss', null, 0.25);
-  }
-  POW.spd = Math.hypot(vx, vz); /* the camera widens with it */
-  M.v.set(vx, 0, vz);
-  const lim = bnd(e.pos.y);
-  /* at a hundred metres a second you cross a tower in a single frame, so step the move and stop at the wall rather
-     than waking up inside it */
-  const nx = clamp(e.pos.x + vx * dt, -lim, lim), nz = clamp(e.pos.z + vz * dt, -lim, lim), ny = clamp(e.pos.y + vy * dt, -5, 1244); /* the barrier at 1250 m is a ceiling: no flying up into space */
-  const steps = Math.min(4, 1 + ((Math.hypot(nx - e.pos.x, ny - e.pos.y, nz - e.pos.z) / 6) | 0));
-  let ox = e.pos.x, oy = e.pos.y, oz = e.pos.z, hit = false;
-  for (let i = 1; i <= steps; i++) {
-    const k = i / steps, px = lerp(e.pos.x, nx, k), py = lerp(e.pos.y, ny, k), pz = lerp(e.pos.z, nz, k);
-    if (buildingAt(_v3.set(px, py, pz))) { hit = true; break; }
-    ox = px; oy = py; oz = pz;
-  }
-  e.pos.set(ox, oy, oz);
-  if (hit) { fxSparks(_v1.copy(e.pos), 8, [1.4, 2.4, 4], 7); shake(0.25, e.pos); snd('clank', e.pos, 0.35); }
-  pushOut(e.pos, 0.5); deckClamp(e.pos, true);
-  const g = Math.max(surfY(e.pos.x, e.pos.z, e.pos.y), roofUnder(e.pos));
-  if (e.pos.y <= g + 0.3 && vy < -1) { e.pos.y = g; POW.fly = false; P.vy = 0; P.grounded = true; fxDust(_v1.set(e.pos.x, g, e.pos.z), 6, 3, 5); snd('stomp', null, 0.3); }
-  else if (e.pos.y < g + 0.3) e.pos.y = g + 0.3; /* skimming: you hold the hover instead of being dumped on the ground */
-  else { P.grounded = false; P.vy = 0; P.free = false; P.para = false; }
-  if (Math.random() < dt * 40) FXA.spawn(e.pos.x + rand(-0.4, 0.4), e.pos.y + 0.5, e.pos.z + rand(-0.4, 0.4), -vx * 0.1, -0.5, -vz * 0.1, 0.5, 0.4, 0.9, 0.5, 1.7, 2.6, 0.2, 0.5, 1.6, 1, 0, 0);
-  e.yaw = P.yaw + Math.PI; e.moveSpeed = Math.hypot(vx, vz); e.crouch = false;
-}
+/* ---------- flight: how he flies is in flight.js ---------- */
 { /* This is not a game about walking. Space lifts you off the ground on the spot — standing, running, falling, under
      a chute, it does not matter — and Space again drops you out of the sky. Walking is what you do in the last ten
      metres. */
@@ -182,16 +141,6 @@ function flyStep(dt, f, s) {
     return _mt(dt, f, s, sprint);
   };
 }
-{ /* the pose: upright on a hover, leaning out flat into the cruise, cape streaming */
-  const _anim = Soldier.prototype.animate;
-  Soldier.prototype.animate = function (dt, speed) {
-    _anim.call(this, dt, speed);
-    if (!this.isPlayer || !POW.fly) return;
-    const k = clamp((POW.spd || 0) / 52, 0, 1);
-    this.obj.rotation.x = -k * 1.15;
-    this.obj.position.y += k * 0.5;
-  };
-}
 /* a Hero passes the barrier: flying up through it ripples it instead of stopping you */
 {
   const _rr = realmRules;
@@ -203,7 +152,7 @@ function flyStep(dt, f, s) {
     if (above !== POW.space) { /* the barrier that turns starships back lets a Hero through, once each way */
       POW.space = above;
       if (above) { banner('Orbit', 'You are through the barrier · the fleet is up here', 'var(--blue)'); comms('You', 'Through the barrier. I am in orbit.', 'b'); snd('ui', null, 0.6); shake(0.5); }
-      else { POW.reentry = 4; banner('Re-entry', 'Coming down hot', 'var(--amber)'); snd('big', null, 0.5); shake(0.8); }
+      else if (!POW.fly && !POW.dive) { /* arriving in the drop pod is not a re-entry */ } else { POW.reentry = 4; banner('Re-entry', 'Coming down hot', 'var(--amber)'); snd('big', null, 0.5); shake(0.8); }
       if (typeof barrierHit === 'function') barrierHit(e, 1.4);
     }
   };

@@ -189,11 +189,12 @@ function updateCape(H, speed, dt) {
       const fold = Math.sin(u * 18.85 + 0.6) * (0.004 + 0.026 * v) + Math.sin(u * 7.3 + 1.1) * 0.01 * v, r = lerp(0.2, 0.31, Math.pow(v, 0.8)) + fold;
       C.u[k] = u; C.v[k] = v; C.vv[k] = vv; C.sph[k] = Math.sin(ph) * r * 1.22; C.cph[k] = -Math.cos(ph) * r * lerp(0.42, 0.74, v) - v * 0.07; C.y0[k] = -v * 1.02 - vv * vv * 0.05 * (1 - cu * cu); } }
   const a = H.capeGeo.attributes.position.array, sp = Math.min(1, speed / 7), n = C.n, U = C.u, V = C.v, VV = C.vv, SP = C.sph, CP = C.cph, Y0 = C.y0;
-  const w1 = TIME * (2.2 + sp * 5), w2 = TIME * 1.3, w3 = TIME * 1.7, amp = 0.018 + sp * 0.05, lift = sp * 0.34, drag = sp * 0.72;
+  const w1 = TIME * (2.2 + sp * 5), w2 = TIME * 1.3, w3 = TIME * 1.7, amp = 0.018 + sp * 0.05, lift = sp * 0.34, drag = sp * 0.72, fk = H.flyK || 0; /* in flight the wool spreads and lies along the back */
   for (let k = 0, o = 0; k < n; k++, o += 3) {
     const u = U[k], v = V[k], vv = VV[k];
     const wave = Math.sin(w1 + v * 4.5 + u * 6) * amp * v + Math.sin(w2 + u * 3) * 0.01 * v;
     a[o] = SP[k] + Math.sin(w3 + v * 3) * 0.012 * v; a[o + 1] = Y0[k] + vv * lift; a[o + 2] = CP[k] - vv * drag - wave;
+    if (fk > 0) { const rip = Math.sin(TIME * 13 - v * 7 + u * 2.5) * 0.05 * v + Math.sin(TIME * 8.3 - v * 4 + u * 9) * 0.022 * v; a[o] *= 1 + fk * v * 0.75; a[o + 1] += (-v * 1.06 - a[o + 1]) * fk; a[o + 2] += (-0.07 - v * 0.15 + Math.abs(u - 0.5) * 0.12 + rip - a[o + 2]) * fk; }
   }
   H.capeGeo.attributes.position.needsUpdate = true;
   if (!(typeof LOW_END !== 'undefined' && LOW_END) || (H.nf = (H.nf || 0) + 1) % 2 === 0) capeNormals(H.capeGeo); /* phones: the cape's lighting every other frame */

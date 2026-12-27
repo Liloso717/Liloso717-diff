@@ -293,7 +293,7 @@ function playerCamera(dt) {
   }
   if (P.role === 'trooper' && !e.mount) {
     // third-person chase camera: full body in frame, zoom with the wheel or cycle presets with H
-    const zoom = typeof LZ !== 'undefined' && LZ.zoom, ads = P.ads || zoom, cd = P.free || P.para ? Math.max(P.camDist || 7, 11) : P.camDist || 7; /* pull back for the skydive */ const dist = ads ? 1.9 : cd, sh = ads ? 0.55 : clamp(1.1 - cd * 0.06, 0.3, 0.95), cp = Math.cos(P.pitch);
+    const zoom = typeof LZ !== 'undefined' && LZ.zoom, ads = P.ads || zoom, cd = P.free || P.para ? Math.max(P.camDist || 7, 11) : (P.camDist || 7) + FLY.cam; /* pull back for the skydive */ const dist = ads ? 1.9 : cd, sh = ads ? 0.55 : clamp(1.1 - cd * 0.06, 0.3, 0.95), cp = Math.cos(P.pitch);
     const dir = _v1.set(-Math.sin(P.yaw) * cp, Math.sin(P.pitch), -Math.cos(P.yaw) * cp);
     const right = _v2.set(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
     const head = _v3.copy(e.pos).setY(e.pos.y + (e.crouch ? 1.4 : 1.85) + (ads ? 0 : Math.max(0, cd - 3) * 0.14));
@@ -301,8 +301,8 @@ function playerCamera(dt) {
     eye.y = Math.max(eye.y, surfY(eye.x, eye.z, eye.y) + 0.6);
     for (let k = 1; k <= 12; k++) { _v6.lerpVectors(head, eye, k / 12); if (buildingAt(_v6)) { eye.lerpVectors(head, eye, Math.max(0, k - 1.5) / 12); break; } }
     if (!P.camInit || P.pod) { P.camPos.copy(eye); P.camInit = true; } else P.camPos.lerp(eye, 1 - Math.exp(-dt * 18));
-    eye.copy(P.camPos); camera.position.copy(eye); camera.up.set(0, 1, 0); camera.lookAt(_v5.copy(eye).add(dir));
-    camera.fov = lerp(camera.fov, zoom ? 11 : ads ? 44 : POW.fly ? 74 + Math.min(22, (POW.spd || 0) * 0.22) : (P.sprint ? 78 : 72), Math.min(1, dt * 10));
+    eye.copy(P.camPos); camera.position.copy(eye); camera.up.set(0, 1, 0); camera.lookAt(_v5.copy(eye).add(dir)); if (FLY.roll) camera.rotateZ(-FLY.roll * 0.13); /* the horizon leans a little with the turn */
+    camera.fov = lerp(camera.fov, zoom ? 11 : ads ? 44 : POW.fly ? 72 + Math.min(20, (POW.spd || 0) * 0.17) + FLY.kick * 6 : (P.sprint ? 78 : 72), Math.min(1, dt * 10));
   } else if ((P.role === 'trooper' && e.mount) || P.role === 'shiftframe' || P.role === 'starship') {
     const tgt = e.mount || e; const veh = P.role === 'shiftframe' && e.mode !== 'robot'; const robot = P.role === 'shiftframe' && !veh;
     const cp = Math.cos(P.pitch); const dir = _v1.set(-Math.sin(P.yaw) * cp, Math.sin(P.pitch), -Math.cos(P.yaw) * cp); const right = _v2.set(Math.cos(P.yaw), 0, -Math.sin(P.yaw));

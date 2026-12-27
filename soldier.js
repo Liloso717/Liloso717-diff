@@ -16,6 +16,7 @@ const TROOPER = { live: [], near: null, far: null, n: 0, FAR: 30 };
   /* paint: armour, helmet, shoulders. Multiplied over the photo-real wear, so dark cloth and rubber stay dark */
   const COAT = { 1: [[0.86, 0.93, 1.02], [0.16, 0.34, 1.0], [0.2, 0.4, 1.0]], 2: [[0.62, 0.42, 0.38], [1.0, 0.13, 0.12], [0.95, 0.14, 0.12]], 4: [[0.72, 0.6, 0.42], [1.0, 0.55, 0.05], [1.0, 0.55, 0.05]], 5: [[0.55, 0.66, 0.44], [0.2, 0.8, 0.3], [0.2, 0.8, 0.3]] };
   const mat = new T.MeshStandardMaterial({ map, normalMap: nrm, roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 0.45, vertexColors: true }); mat.normalScale.set(1, -1);
+  TROOPER.coat = COAT;
   const GEO = {};
   function geos(team) {
     if (GEO[team]) return GEO[team]; const c = COAT[team] || COAT[1], col = new Uint8Array(paint.length * 4); for (let i = 0; i < paint.length; i++) for (let k = 0; k < 3; k++) col[i * 4 + k] = Math.min(255, c[paint[i]][k] * 250);
@@ -38,7 +39,7 @@ const TROOPER = { live: [], near: null, far: null, n: 0, FAR: 30 };
     for (const [hx, hy, hz, kx, ky, kz] of D.joints) { const th = new T.Bone(), sh = new T.Bone(); th.position.set(hx, hy, hz); sh.position.set(kx - hx, ky - hy, kz - hz); body.add(th); th.add(sh); bones.push(th, sh); legs.push({ th, sh }); }
     mesh.castShadow = mesh.receiveShadow = true; mesh.boundingSphere = ball; mesh.userData.lodKeep = true; body.add(mesh); root.updateMatrixWorld(true); mesh.bind(new T.Skeleton(bones));
     const gun = new T.Mesh(heavy ? launcher : rifle, gunMat); gun.castShadow = true; body.add(gun); body.add(new T.Mesh(glow, (SMAT[team] || SMAT[1]).glow));
-    TROOPER.live.push({ root, mesh, g, off: 0 }); TROOPER.n++; return { root, body, legs };
+    TROOPER.live.push({ root, mesh, g, off: 0 }); TROOPER.n++; return { root, body, legs, gun };
   };
   /* far soldiers wear the light copy; the bones of the fallen are handed back */
   let t = 0; const _v = new V3(), _uw = updateWorld;
