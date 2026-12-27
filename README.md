@@ -14,3 +14,5 @@ then visit http://localhost:8000 .
 ## Texture credits
 
 Ground, rock, concrete, bark, leaf and roof photos: [Poly Haven](https://polyhaven.com), CC0 (public domain). Packed sheets are in `tex/`; the game loads them from `surfdata.js`.
+
+Soldier model: made with Tripo 3D on YouArt for this game (`soldierdata.js`), rigged in `soldier.js`.
