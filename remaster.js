@@ -82,7 +82,11 @@ vec4 sfS(float l, vec2 q, vec2 gx, vec2 gy){ vec4 a=textureGrad(surfTex,vec3(q,l
   #else
     diffuseColor.rgb*=(1.+big*.3)*(1.+(mix(.5,sfN(p*7.),sfNear)-.5)*.2); sfRough=big*.15;
   #endif
-  { float here=smoothstep(wxC.z*1.3,wxC.z*.75,distance(w.xz,wxC.xy)); vec3 un=length(vNormal)>0.?normalize(vNormal)*vr:gn; if(dot(un,cameraPosition-w)<0.) un=-un; float fl=max(gn.y*sign(dot(gn,cameraPosition-w)),un.y);
+  { float here=smoothstep(wxC.z*1.3,wxC.z*.75,distance(w.xz,wxC.xy)); vec3 un=gn;
+#ifndef FLAT_SHADED
+    if(length(vNormal)>0.) un=normalize(vNormal)*vr;
+#endif
+    if(dot(un,cameraPosition-w)<0.) un=-un; float fl=max(gn.y*sign(dot(gn,cameraPosition-w)),un.y);
     #if SURF == 3 || SURF == 2
     if(wxS.w>.01&&an.y>.5){ vec2 cu=(w.xz+vec2(170.,90.))*.00031+vec2(wxS.z*.0017,wxS.z*.0009); diffuseColor.rgb*=1.-wxS.w*.42*smoothstep(.55,.68,textureLod(cloudNT,cu,1.).r); } /* the shadows of the clouds crossing the ground */
     #endif
