@@ -460,8 +460,6 @@ function animateShowcase(dt) {
   SHOW_ST.demo -= dt; if (SHOW_ST.demo <= 0) { SHOW_ST.demo = rand(3.5, 6); SHOW_ST.slashT = 0.38; SHOW_ST.slashDir *= -1; }
   SHOW_ST.slashT = Math.max(0, SHOW_ST.slashT - dt); animateHero(SHOWCASE.parts, dt, 0, SHOW_ST);
 }
-const gfxSel = () => document.querySelectorAll('#gfx button').forEach(b => b.classList.toggle('sel', b.dataset.q === POST.quality));
-document.querySelectorAll('#gfx button').forEach(b => b.onclick = () => { POST.setQuality(b.dataset.q); gfxSel(); }); gfxSel();
 
 /* ---------------- match setup ---------------- */
 function setupMatch() {

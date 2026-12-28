@@ -35,8 +35,7 @@ const POST = (() => {
 
   const Q = { ultra: { pr: Math.min(window.devicePixelRatio || 1, 2), shadow: 4096, rays: true, msaa: true, sb: 190, lod: 1.35, ao: 16, env: 128 }, balanced: { pr: Math.min(window.devicePixelRatio || 1, 1.75), shadow: 2048, rays: true, msaa: true, sb: 160, lod: 1, ao: 8, env: 96 }, performance: { pr: Math.min(window.devicePixelRatio || 1, 2.25) /* phones now render at up to 2.25x (was 1.4x); the PERF governor in fun.js lowers it live if the frame rate drops */, shadow: 1536, rays: false, msaa: true /* edge smoothing on phones too: stair-stepped edges were a large part of the blocky look */, sb: 130, lod: 0.7, ao: 6, aoDiv: 3, env: 64 } };
   let prMul = 1; // dynamic resolution from the frame-time governor
-  let quality = LOW_END ? 'performance' : 'balanced'; try { quality = localStorage.getItem('im-gfx') || quality; } catch (e) { /* storage blocked */ }
-  if (!Q[quality]) quality = 'balanced';
+  let quality = 'performance'; // the only preset the game runs on, whatever was saved before
   let type = gl2 ? T.HalfFloatType : T.UnsignedByteType; let safe = false;
   const mkRT = (w, h) => new T.WebGLRenderTarget(w, h, { type, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false });
   let sceneRT = null, mips = [], ups = [], raysRT = null, W = 1, Hh = 1, aoRT = null, aoBlurRT = null, depthTex = null;
@@ -215,7 +214,7 @@ const POST = (() => {
       const old = ENV.rt; ENV.rt = ENV.pm.fromScene(ENV.sc, 0, 1, 20000); scene.environment = ENV.rt.texture; if (old) old.dispose();
     } catch (e) { ENV.pm = null; /* no IBL on this driver */ }
   }
-  function setQuality(q) { if (!Q[q]) return; quality = q; try { localStorage.setItem('im-gfx', q); } catch (e) { /* storage blocked */ } build(); }
+  function setQuality(q) { if (q !== 'performance') return; quality = q; build(); }
   /* grading volumes: each realm (and the Leviathan's interior) has its own look; the camera blends between them */
   const GRADE = { land: [1.02, 1.0, 0.99, 1.3, 1.14], sea: [1.0, 1.0, 1.02, 1.25, 1.12], /* the painted look (gothic.js): rich colour, a harder curve */ /* overcast realism: cooler, less saturated, a little harder (style.js) */ air: [0.99, 1.0, 1.03, 1.0, 1.06], space: [0.95, 0.98, 1.06, 0.95, 1.1], interior: [0.97, 0.99, 1.05, 0.9, 1.12] }, gNow = GRADE.land.slice();
   function envTick(dt) { if ((ENV.t -= dt) > 0) return; ENV.t = 6; envUpdate(false); }
