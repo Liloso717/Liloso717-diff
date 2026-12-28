@@ -96,7 +96,7 @@ const MOB_BUDGET = { on: typeof LOW_END !== 'undefined' && LOW_END, sets: [], ob
   /* what to leave alone: the sky, sea, clouds and terrain, anything huge, every per-frame instanced system, and the player */
   let NEVER = null;
   function skip(o) {
-    if (!NEVER) { NEVER = new Set(); for (const k of ['sky', 'water', 'clouds', 'CIVM', 'CARS', 'HANDM', 'projCore', 'projGlow', 'orbDebris', 'casings', 'craters', 'DEB2.im', 'JETS[0]', 'JETS[1]']) { try { const v = eval(k); if (v) NEVER.add(v); } catch (e) { /* not in this build */ } } }
+    if (!NEVER) { NEVER = new Set(); for (const k of ['sky', 'water', 'clouds', 'CIVM', 'CAR_SETS[0]', 'CAR_SETS[1]', 'CAR_SETS[2]', 'HANDM', 'projCore', 'projGlow', 'orbDebris', 'casings', 'craters', 'DEB2.im', 'JETS[0]', 'JETS[1]']) { try { const v = eval(k); if (v) NEVER.add(v); } catch (e) { /* not in this build */ } } }
     if (!o || o === camera || o.isLight || o.isCamera || NEVER.has(o)) return true;
     if (PLAYER && PLAYER.ent && PLAYER.ent.obj === o) return true;
     return false;

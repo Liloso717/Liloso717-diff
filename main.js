@@ -571,7 +571,7 @@ function frame(now) {
   if (AU.amb) AU.amb.gain.value = 0.22 * (1 - space * 0.8);
   for (const s of BUILDINGS) if (s.mesh.userData.beacon) s.mesh.userData.beacon.visible = Math.sin(TIME * 4) > 0;
   updateBladeLight(); updateHUD(dt); updateDamageUI(dt); updatePlate();
-  { const cp = camera.position; for (const e of ENTS) if (e.kind === 'soldier' && e.obj && !e.isPlayer) { const dx = e.pos.x - cp.x, dz = e.pos.z - cp.z; e.obj.visible = !(e.mount && e.mount.hideRiders) && dx * dx + dz * dz < 140000 * PERF.lod * POST.lod; } updateCrowd(); }
+  { const cp = camera.position; for (const e of ENTS) if (e.kind === 'soldier' && e.obj && !e.isPlayer) { const dx = e.pos.x - cp.x, dz = e.pos.z - cp.z; e.obj.visible = !(e.mount && (e.mount.hideRiders || e.mount.shut)) && dx * dx + dz * dz < 140000 * PERF.lod * POST.lod; } updateCrowd(); }
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = FRAMEN++ % (LOW_END ? 3 : 2) === 0; // shadows refresh at half rate: ~20% fewer draw calls
   POST.render(dt);
   for (const c of UPQ) keys[c] = false; UPQ = UPQ_NEXT; UPQ_NEXT = new Set(); /* released taps let go after a frame has seen them */

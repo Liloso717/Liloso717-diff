@@ -161,15 +161,12 @@ const TURBINES = [];
   const pts = new T.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 8; scene.add(pts); SKYOBJ.userData.lights = m;
 })();
 
-/* ---------- hover traffic on the roads (the idle walking civilians were removed) ---------- */
+/* ---------- traffic on the roads (the idle walking civilians were removed) ---------- */
 const CIV = [];
 {
-  const carG = mergeGeos([xf(rbox(2.4, 1.2, 5.2, 0.4), [0, 1.3, 0]), xf(rbox(2.2, 0.9, 2.2, 0.35), [0, 2.2, 0.8])]);
-  const carMats = [std(0xd8d4cc, 0.35, 0.5), std(0x2a5a8a, 0.35, 0.5), std(0xa83a2a, 0.35, 0.5), std(0x3a3a3a, 0.35, 0.5)];
-  const lightG = new T.BoxGeometry(2, 0.2, 0.1), hl = basic(new T.Color(3, 2.8, 2.2)), tl = basic(new T.Color(3, 0.3, 0.2));
+  const mats = [0x5e5d59, 0x122a44, 0x4a140e, 0x15171a, 0x2f3626, 0x3c4044].map(c => { const m = CAR_M.clone(); m.color.setHex(c); m.userData.mover = true; return m; });
   for (let i = 0; i < 16; i++) {
-    const g = new T.Group(); const b = new T.Mesh(carG, pick(carMats)); b.castShadow = true; g.add(b);
-    const f = new T.Mesh(lightG, hl); f.position.set(0, 1.4, 2.62); const r = new T.Mesh(lightG, tl); r.position.set(0, 1.4, -2.62); const under = new T.Mesh(new T.PlaneGeometry(2, 4.6).rotateX(Math.PI / 2), addMat(0x6ab8ff, 0.5)); under.position.y = 0.55; g.add(f, r, under); scene.add(g);
+    const g = new T.Group(), b = new T.Mesh(carGeo(CAR_TYPES[i % 3]), mats[(i * 5 + (i / 3 | 0)) % 6]); b.castShadow = b.receiveShadow = true; b.scale.setScalar(1.08); g.add(b); scene.add(g);
     const road = ROADS[i % ROADS.length]; CIV.push({ m: g, road, t: Math.random(), dir: Math.random() < 0.5 ? 1 : -1, off: 2, sp: rand(9, 16), ph: 0, kind: 'car' });
   }
 }
@@ -181,7 +178,7 @@ function updateCivilians(dt) {
     const side = c.kind === 'car' ? (c.dir > 0 ? 2 : -2) : c.off;
     const x = p.x - tg.z * side, z = p.z + tg.x * side;
     c.ph += dt * c.sp * 5;
-    const y = Math.max(H(x, z), 0.3) + (c.kind === 'car' ? 0.4 + Math.sin(TIME * 3 + c.t * 50) * 0.08 : Math.abs(Math.sin(c.ph)) * 0.05);
+    const y = Math.max(H(x, z), 0.3) + (c.kind === 'car' ? 0.03 : Math.abs(Math.sin(c.ph)) * 0.05);
     c.m.position.set(x, y, z); c.m.rotation.y = Math.atan2(tg.x * c.dir, tg.z * c.dir);
     if (c.kind === 'car' && Math.random() < 0.08) fxDust(_v1.set(x, y - 0.4, z), 1, 1.5, 2);
   }

@@ -10,13 +10,8 @@ const POW = { fly: false, flyCd: 0, flyT: 0, tk: null, tkCd: 0, cars: [], hintT:
 const _pv = new V3(); /* reused: the powers never allocate in the frame */
 const TK_GRAB = 16, TK_PULL = 46, TK_SPEED = 64;
 /* ---------- the civilian cars you can pick up ---------- */
-const CARS = (() => {
-  const g = mergeGeos([xf(rbox(1.9, 0.75, 4.4, 0.25), [0, 0.65, 0]), xf(rbox(1.7, 0.6, 2.2, 0.25), [0, 1.25, -0.2]),
-    xf(new T.CylinderGeometry(0.34, 0.34, 2.0, 10), [0, 0.34, 1.35], [0, 0, Math.PI / 2]), xf(new T.CylinderGeometry(0.34, 0.34, 2.0, 10), [0, 0.34, -1.35], [0, 0, Math.PI / 2])]);
-  const im = new T.InstancedMesh(g, std(0xffffff, 0.35, 0.55), 72); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
-  im.instanceColor = new T.InstancedBufferAttribute(new Float32Array(72 * 3), 3); return im;
-})();
-const CAR_COL = [0xb8bcc0, 0x2a4a6a, 0x8a2a20, 0x2e2e30, 0xd8d0b8, 0x3a5a3a, 0xc08a2a, 0x7a2a5a];
+const CAR_SETS = CAR_TYPES.map(k => { const im = new T.InstancedMesh(carGeo(k), CAR_M, 72); im.count = 0; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.instanceColor = new T.InstancedBufferAttribute(new Float32Array(72 * 3), 3); scene.add(im); return im; }), CARS = CAR_SETS[0]; /* one set for each shape (cars.js) */
+const CAR_COL = [0xc4c8cc, 0x24456c, 0x86241a, 0x2a2b2e, 0xc9c0a4, 0x2f4d34, 0xa8741c, 0x5a2030];
 (function parkCars() { /* a handful of abandoned cars on the streets of every district */
   for (const cp of CPS) {
     for (let i = 0; i < 5 && POW.cars.length < 50; i++) {
@@ -31,13 +26,13 @@ const _eul = new T.Euler();
 function carDraw() {
   if (!POW.dirty) return; /* a street of parked cars costs nothing: the buffers are only rewritten when one moves */
   POW.dirty = false;
-  let n = 0;
-  for (const c of POW.cars) {
-    if (n >= 72) break;
-    _eul.set(c.pitch, c.yaw, c.roll); _q.setFromEuler(_eul); _m.compose(c.pos, _q, _s.set(1, 1, 1));
-    CARS.setMatrixAt(n, _m); if (CARS.instanceColor) CARS.instanceColor.setXYZ(n, ((c.col >> 16) & 255) / 255, ((c.col >> 8) & 255) / 255, (c.col & 255) / 255); n++;
-  }
-  CARS.count = n; CARS.instanceMatrix.needsUpdate = true; if (CARS.instanceColor) CARS.instanceColor.needsUpdate = true;
+  const n = [0, 0, 0];
+  POW.cars.forEach((c, i) => {
+    const k = i % 3, im = CAR_SETS[k]; if (n[k] >= 72) return;
+    _eul.set(c.pitch, c.yaw, c.roll); _q.setFromEuler(_eul); _m.compose(c.pos, _q, _s.set(1, 1, 1)); const f = c.burn > 0 ? 0.12 : 1;
+    im.setMatrixAt(n[k], _m); im.instanceColor.setXYZ(n[k]++, ((c.col >> 16) & 255) / 255 * f, ((c.col >> 8) & 255) / 255 * f, (c.col & 255) / 255 * f);
+  });
+  CAR_SETS.forEach((im, k) => { im.count = n[k]; im.instanceMatrix.needsUpdate = im.instanceColor.needsUpdate = true; });
 }
 function carImpact(c) { /* what a two-tonne car does when it arrives */
   const p = c.pos;
@@ -369,8 +364,7 @@ function castThunder() {
   }, 320 + i * 160);
 }
 /* ---------- air strike: the jets you see come over ---------- */
-const JET_G = mergeGeos([new T.ConeGeometry(0.9, 9, 8).rotateX(Math.PI / 2), xf(new T.BoxGeometry(9, 0.25, 2.6), [0, 0, 0.8]), xf(new T.BoxGeometry(3.4, 0.2, 1.2), [0, 0, 3.8]), xf(new T.BoxGeometry(0.2, 1.8, 1.4), [0, 0.9, 3.8])]);
-const JET_M = std(0x5d646c, 0.45, 0.6), JETS = [0, 1].map(() => { const m = new T.Mesh(JET_G, JET_M); m.visible = false; m.castShadow = false; scene.add(m); return m; });
+const JETS = [0, 1].map(() => { const j = buildJetModel(1), m = j.root; j.flame.scale.z = 0.5; m.visible = false; m.traverse(o => { o.castShadow = false; }); scene.add(m); return m; }); /* your army's own fighters (rigs.js) */
 function castAirStrike(to) {
   const pe = PLAYER.ent, fx = -Math.sin(PLAYER.yaw), fz = -Math.cos(PLAYER.yaw); /* the run comes in along the way you face */
   const alt = Math.max(groundY(to.x, to.z), 0) + 150, targets = [];
@@ -386,7 +380,7 @@ function airTick(dt) {
   JETS.forEach((j, i) => {
     const side = (i ? 1 : -1) * 14, lag = i * 18, a = along - lag;
     j.visible = true; j.position.set(A.to.x + A.fx * a - A.fz * side, A.alt + i * 6, A.to.z + A.fz * a + A.fx * side);
-    j.rotation.set(0, Math.atan2(-A.fx, -A.fz), 0);
+    j.rotation.set(0, Math.atan2(A.fx, A.fz), (i ? 1 : -1) * 0.12);
     if (Math.random() < dt * 40 * FXK) FXS.spawn(j.position.x - A.fx * 5, j.position.y, j.position.z - A.fz * 5, 0, 0, 0, rand(1.2, 2), 0.8, 3, 0.9, 0.92, 0.95, 0.8, 0.82, 0.86, 0.6, 0, 0); /* contrails */
   });
   /* release each missile as the lead jet passes a little short of its mark: you watch it fall out from under the wing */

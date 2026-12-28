@@ -143,7 +143,7 @@ function remasterMark(inst2) {
   const mark = (m, k) => { if (!m.defines) m.defines = {}; if (m.defines.SURF) return; m.defines.SURF = k; m.needsUpdate = true; REMASTER.n++; };
   mark(ARCH_MAT.rtile, 6); mark(ARCH_MAT.rslate, 7); mark(terrain.material, 3); for (const t of SCN.tiles) mark(t.m.material, 5); if (TREE_CROWNS) mark(TREE_CROWNS.material, 5); scene.updateMatrixWorld(true);
   /* instanced things that are rewritten as they move: crowds, robots, cargo, debris. The rest (containers, crates, trees) stand still */
-  const INST_MOVING = new Set([CIVM, RESM, WS.cargo, orbDebris, CARS, ...REMASTER.moved]); scene.traverse(o => { if (o.isInstancedMesh && o.count === 0) INST_MOVING.add(o); });
+  const INST_MOVING = new Set([CIVM, RESM, WS.cargo, orbDebris, ...CAR_SETS, ...REMASTER.moved]); scene.traverse(o => { if (o.isInstancedMesh && o.count === 0) INST_MOVING.add(o); });
   scene.traverse(o => {
     if (!o.isMesh || !o.geometry) return; const inst = o.isInstancedMesh;
     for (const m of [].concat(o.material)) {

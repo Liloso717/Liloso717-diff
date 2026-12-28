@@ -14,10 +14,15 @@ const _cw = new V3(), _cw2 = new V3(), _cw3 = new V3();
 const crewMarine = (team, p) => { const s = new Soldier(team); s.squad = { m: [s], lead: null }; s.noRequeue = true; s.marine = true; s.spawnAt(p); addEnt(s); return s; };
 
 /* ---------- the turret ---------- */
-const TUR_G = { base: new T.CylinderGeometry(0.55, 0.65, 0.4, 10), head: mergeGeos([new T.BoxGeometry(0.7, 0.45, 0.8).translate(0, 0.25, 0), new T.CylinderGeometry(0.07, 0.07, 1.6, 6).rotateX(Math.PI / 2).translate(-0.14, 0.28, 0.9), new T.CylinderGeometry(0.07, 0.07, 1.6, 6).rotateX(Math.PI / 2).translate(0.14, 0.28, 0.9), new T.BoxGeometry(0.9, 0.5, 0.06).translate(0, 0.3, 0.42)]) };
+const TUR_G = (() => { /* a ring mount: armoured shield, twin guns with jackets and muzzle brakes, ammunition boxes, a sight */
+  const p = [], cy = (r0, r1, h, x, y, z, seg = 10) => p.push(xf(new T.CylinderGeometry(r0, r1, h, seg), [x, y, z], [Math.PI / 2, 0, 0]));
+  p.push(xf(rbox(0.34, 0.26, 0.9, 0.05, 2), [0, 0.28, 0.05]), xf(rbox(0.2, 0.34, 0.3, 0.04, 2), [0, 0.1, -0.05]), xf(rbox(0.12, 0.12, 0.26, 0.03, 2), [0, 0.5, 0.05]));
+  for (const e of [-1, 1]) { cy(0.075, 0.085, 0.62, e * 0.14, 0.28, 0.72); cy(0.036, 0.036, 0.75, e * 0.14, 0.28, 1.3, 8); cy(0.06, 0.05, 0.14, e * 0.14, 0.28, 1.68, 8); p.push(xf(rbox(0.2, 0.28, 0.42, 0.03, 1), [e * 0.33, 0.24, -0.08]), xf(new T.BoxGeometry(0.44, 0.62, 0.035), [e * 0.38, 0.36, 0.44], [-0.18, e * 0.42, 0]), xf(new T.CylinderGeometry(0.018, 0.018, 0.3, 6), [e * 0.1, 0.22, -0.5], [Math.PI / 2, 0, 0])); }
+  return { base: mergeGeos([new T.CylinderGeometry(0.52, 0.58, 0.14, 22), xf(new T.CylinderGeometry(0.2, 0.3, 0.26, 14), [0, 0.18, 0])]), head: mergeGeos(p) };
+})();
 const TUR_M = std(0x2a2d31, 0.45, 0.75);
 function addTurret(v, off, o = {}) {
-  const g = new T.Group(), base = new T.Mesh(TUR_G.base, TUR_M), head = new T.Mesh(TUR_G.head, TUR_M); g.add(base); head.position.y = 0.2; g.add(head); g.position.copy(off); (v.body || v.obj).add(g);
+  const g = new T.Group(), base = new T.Mesh(TUR_G.base, TUR_M), head = new T.Mesh(TUR_G.head, TUR_M); g.add(base); head.position.y = 0.2; g.add(head); g.position.copy(off); (v.rig ? v.obj : v.body || v.obj).add(g); /* a truck's body is scaled: its gun hangs on the frame */
   const T0 = { v, g, head, tgt: null, think: rand(0, 0.5), cool: rand(0.5, 1.5), burst: 5, range: o.range || 160, dmg: o.dmg || 20, seat: o.seat };
   CREW.turrets.push(T0); v.turret = T0; return T0;
 }
@@ -45,32 +50,22 @@ function updateTurrets(dt) {
   const _ws = wlSpawn;
   wlSpawn = function (team) {
     const car = _ws(team), g = crewMarine(team, car.pos.clone()); g.gunDuty = true; car.seat(g, 1);
-    addTurret(car, new V3(0, 0.5 + car.hh + 1.15, car.len / 2 - 1.2 - 0.0001), { seat: 1, range: 150 });
+    addTurret(car, car.rig ? new V3(0, 0.392 * car.rig.S - RIG.ride, 0.2 * car.rig.S) : new V3(0, 0.5 + car.hh + 1.15, car.len / 2 - 1.2 - 0.0001), { seat: 1, range: 150 });
     return car;
   };
 }
 
 /* ---------- the lifter: a VTOL troop ship ---------- */
-const LIFT_G = (() => {
-  const b = bucket();
-  b.add('paint', xf(rbox(3.4, 2.4, 11, 0.6, 2), [0, 1.6, 0])); b.add('paint', xf(rbox(1.4, 1.2, 6, 0.4, 2), [0, 2.3, -7]));
-  b.add('glass', xf(rbox(2.6, 1.1, 2, 0.4, 2), [0, 2.5, 4.6], [0.25, 0, 0]));
-  b.add('dark', xf(new T.BoxGeometry(9, 0.3, 2.2), [0, 2.6, 0.5])); b.add('paint', xf(new T.BoxGeometry(3.6, 1.6, 0.25), [0, 3, -9.8]));
-  for (const [x, z] of [[-4.6, 2.2], [4.6, 2.2], [-4.6, -1.2], [4.6, -1.2]]) { b.add('dark', xf(new T.CylinderGeometry(1.25, 1.25, 0.8, 16, 1, true), [x, 2.6, z])); b.add('glow', xf(new T.CircleGeometry(1.1, 14).rotateX(Math.PI / 2), [x, 2.15, z])); }
-  b.add('dark', xf(new T.BoxGeometry(2.8, 0.2, 7), [0, 0.45, -0.5]));
-  const geos = {}; for (const k of Object.keys(b)) if (k !== 'add') geos[k] = mergeGeos(b[k]); return geos;
-})();
 class Lifter extends Transport {
   constructor(team) {
-    super(8, team);
-    for (const c of this.body.children.slice()) this.body.remove(c);
-    for (const k in LIFT_G) { const m = new T.Mesh(LIFT_G[k], TR_MAT[team][k] || TR_MAT[team].dark); m.castShadow = k === 'paint'; this.body.add(m); }
+    super(8, team, true); while (this.body.children.length) this.body.remove(this.body.children[0]);
+    const D = buildDropshipModel(team); D.root.scale.setScalar(0.78); D.root.position.y = 0.1; D.flame.scale.z = 0.14; this.body.add(D.root); this.skins = D.skins; this.shut = true; /* a small dropship: everyone rides inside */
     this.seats = [new V3(0, 1.4, 4.2), new V3(1.5, 1.2, 1.0)]; for (let k = 0; k < 6; k++) this.seats.push(new V3(k % 2 ? 0.75 : -0.75, 1.1, 2.2 - (k >> 1) * 1.5 - 1.6));
     this.len = 11; this.wid = 3.4; this.radius = 6.5; this.cull = 9; this.maxHp = this.hp = 1100; this.name = team === 1 ? 'Hero lifter' : 'Villain lifter';
     this.flyH = 0; this.vy = 0; this.lift = { phase: 'seek', t: 0, sq: null, dest: null, cp: null, look: 0 }; this.war = { phase: 'seek' };
   }
   update(dt) {
-    if (!this.alive) { if (!this.tumble) startTumble(this, this.fwd(_cw), 8, 1); tumbleStep(this, dt, this.radius); if (this.tumble.t > 18) this.remove = true; return; }
+    if (!this.alive) { if (!this.tumble) rigBurn(this.skins, 'drop'), startTumble(this, this.fwd(_cw), 8, 1); tumbleStep(this, dt, this.radius); if (this.tumble.t > 18) this.remove = true; return; }
     for (let i = 0; i < this.cap; i++) { const s = this.riders[i]; if (s && (!s.alive || s.mount !== this)) this.riders[i] = null; }
     if (!this.riders[0]) { /* the pilot is down: she drops out of the sky */ this.vy -= 9 * dt; this.pos.y += this.vy * dt; const g = surfY(this.pos.x, this.pos.z, this.pos.y + 2); if (this.pos.y <= g + 0.5) this.damage(this.hp + 1, null, 'crash'); this.obj.position.copy(this.pos); return; }
     lifterStep(this, dt);
@@ -133,7 +128,7 @@ function lifterSpawn(team) {
   const L = new Lifter(team); L.spawnAt(p, team === 1 ? Math.PI : 0); L.pos.copy(p); addEnt(L);
   const pilot = crewMarine(team, p.clone()); pilot.driverDuty = true; L.seat(pilot, 0);
   const gun = crewMarine(team, p.clone()); gun.gunDuty = true; L.seat(gun, 1);
-  addTurret(L, new V3(1.75, 1.6, 1.2), { seat: 1, range: 170, dmg: 22 }); CREW.lifters[team].push(L); return L;
+  addTurret(L, new V3(0, 2.62, 1.6), { seat: 1, range: 170, dmg: 22 }); CREW.lifters[team].push(L); return L;
 }
 
 /* ---------- the gunboat ferries ---------- */
@@ -145,7 +140,7 @@ const FERRY_G = (() => {
 })();
 class Ferry extends Transport {
   constructor(team) {
-    super(12, team);
+    super(12, team, true);
     for (const c of this.body.children.slice()) this.body.remove(c);
     for (const k in FERRY_G) { const m = new T.Mesh(FERRY_G[k], TR_MAT[team][k] || TR_MAT[team].dark); m.castShadow = k === 'paint'; this.body.add(m); }
     this.seats = [new V3(0, 1.9, -3.2), new V3(0, 1.9, 4.2)]; for (let k = 0; k < 10; k++) this.seats.push(new V3(k % 2 ? 1.1 : -1.1, 1.8, 2.2 - (k >> 1) * 1.6));

@@ -28,8 +28,8 @@ function transportGeo(cap) { // one cached, merged model per seat count: hull tu
 }
 const _tq = new V3();
 class Transport extends Speeder {
-  constructor(cap, team) {
-    super(team); const rig = rigged(cap) ? buildTruckModel(cap, team) : null, G = rig || transportGeo(cap); this.rig = rig; /* 5 to 16 seats: the wheeled truck (rigs.js) */
+  constructor(cap, team, bare) {
+    super(team); const rig = rigged(cap) && !bare ? buildTruckModel(cap, team) : null, G = rig || transportGeo(cap); this.rig = rig; /* 5 to 16 seats: the wheeled truck (rigs.js) */
     this.kind = 'transport'; this.cap = cap; this.name = TR_NAMES[cap]; this.seats = G.seats; this.len = G.len; this.wid = G.wid; this.hh = G.hh;
     const r = rig ? rig.root : new T.Group(), body = rig ? rig.body : new T.Group(); if (!rig) r.add(body); else this.leanMul = -0.1;
     if (!rig) for (const k in G.geos) { const m = new T.Mesh(G.geos[k], TR_MAT[team][k]); m.castShadow = k === 'paint'; body.add(m); }
@@ -108,22 +108,13 @@ function paraLand(s) {
 function updateCanopies(dt) { for (let i = CANOPY_FX.length - 1; i >= 0; i--) { const f = CANOPY_FX[i]; f.t += dt; const k = Math.min(1, f.t / 1.6); f.c.scale.set(1 + k * 0.5, Math.max(0.04, 1 - k), 1 + k * 0.3); f.c.position.x += f.dx * dt; f.c.position.z += f.dz * dt; if (f.t > 6) { scene.remove(f.c); CANOPY_FX.splice(i, 1); } } }
 
 /* ---------- transport planes: paratroop runs ---------- */
-const PLANE_GEO = {};
-function planeGeo() {
-  if (PLANE_GEO.g) return PLANE_GEO.g; const b = bucket();
-  b.add('paint', xf(new T.CylinderGeometry(2.6, 2.2, 32, 16), [0, 0, 0], [Math.PI / 2, 0, 0])); b.add('paint', xf(new T.SphereGeometry(2.6, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), [0, 0, 16], [Math.PI / 2, 0, 0], [1, 1.6, 1]));
-  b.add('paint', xf(new T.BoxGeometry(46, 0.6, 7), [0, 1.2, 1])); b.add('paint', xf(new T.BoxGeometry(16, 0.4, 4), [0, 1.6, -14])); b.add('paint', xf(new T.BoxGeometry(0.5, 7, 5), [0, 4.5, -14]));
-  for (const x of [-15, -8, 8, 15]) b.add('dark', xf(new T.CylinderGeometry(1, 1.1, 5, 12), [x, 0.2, 2.5], [Math.PI / 2, 0, 0]));
-  b.add('glass', xf(new T.BoxGeometry(2.6, 0.8, 2), [0, 1.4, 15])); b.add('dark', xf(new T.BoxGeometry(3.4, 0.3, 6), [0, -2.4, -18.4], [0.45, 0, 0])); b.add('glow', xf(new T.SphereGeometry(0.4, 8, 6), [0, 2.6, -15])); // open tail ramp + jump light
-  PLANE_GEO.g = {}; for (const k of Object.keys(b)) if (k !== 'add') PLANE_GEO.g[k] = mergeGeos(b[k]); return PLANE_GEO.g;
-}
 const PLANES = [];
 class Plane {
   constructor(team, from, target, cargo) {
     this.kind = 'plane'; this.team = team; this.alive = true; this.hideRiders = true; this.name = team === 1 ? 'Condor lifter' : 'Vanta hauler'; this.camD = 40; this.camUp = 10;
     this.pos = from.clone(); this.target = target.clone(); this.dir = new V3(target.x - from.x, 0, target.z - from.z).normalize(); this.yaw = Math.atan2(this.dir.x, this.dir.z);
     this.speed = 115; this.riders = []; this.cargo = cargo || 0; this.jumped = false;
-    this.obj = new T.Group(); const G = planeGeo(); for (const k in G) { const m = new T.Mesh(G[k], TR_MAT[team][k]); m.castShadow = k === 'paint'; this.obj.add(m); }
+    this.obj = new T.Group(); const D = buildDropshipModel(team); D.flame.scale.z = 0.3; D.root.scale.setScalar(2); this.obj.add(D.root); /* the dropship, twice the size */
     scene.add(this.obj); PLANES.push(this);
   }
   saddle(out) { return out.set(this.pos.x, this.pos.y - 2.5, this.pos.z); }
