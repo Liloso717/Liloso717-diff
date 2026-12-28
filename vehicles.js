@@ -29,40 +29,7 @@ function tumbleStep(e, dt, size, onBoom) {
   e.obj.position.copy(e.pos);
 }
 
-/* ---------- speeder geometry (shared per team) ---------- */
-const SPD_CACHE = {};
-function speederGeos(team) {
-  if (SPD_CACHE[team]) return SPD_CACHE[team];
-  const b = bucket();
-  b.add('paint', xf(rbox(3.1, 0.62, 4.6, 0.22), [0, 0.95, -0.1]));
-  b.add('dark', xf(rbox(2.6, 0.5, 4.9, 0.18), [0, 0.5, -0.1]));
-  b.add('paint', xf(rbox(2.5, 0.38, 1.5, 0.15), [0, 0.86, 2.5], [0.22, 0, 0]));
-  b.add('dark', xf(rbox(1.2, 0.18, 0.5, 0.06), [0, 0.95, 3.2], [0.22, 0, 0]));
-  for (const sx of [-1, 1]) {
-    b.add('dark', xf(new T.CylinderGeometry(0.62, 0.66, 1.8, 18), [sx * 1.32, 0.95, -2.35], [Math.PI / 2, 0, 0]));
-    b.add('brass', xf(new T.TorusGeometry(0.64, 0.07, 6, 20), [sx * 1.32, 0.95, -3.2]));
-    b.add('brass', xf(new T.TorusGeometry(0.66, 0.05, 6, 20), [sx * 1.32, 0.95, -1.6]));
-    b.add('glow', xf(new T.CircleGeometry(0.52, 18), [sx * 1.32, 0.95, -3.26], [0, Math.PI, 0]));
-    b.add('dark', xf(new T.CylinderGeometry(0.16, 0.16, 0.06, 10), [sx * 1.32, 0.95, -3.27], [Math.PI / 2, 0, 0]));
-    b.add('brass', tube([[sx * 1.3, 1.0, 2.1], [sx * 1.55, 1.1, 0.8], [sx * 1.6, 1.05, -0.6], [sx * 1.45, 1.0, -1.6]], 0.08, 14, 6));
-    b.add('brass', tube([[sx * 1.15, 0.7, 2.0], [sx * 1.5, 0.75, 0.6], [sx * 1.5, 0.75, -0.8], [sx * 1.3, 0.8, -1.5]], 0.06, 14, 5));
-    b.add('dark', xf(rbox(0.35, 0.45, 1.3, 0.08), [sx * 1.45, 0.75, 0.6]));
-    b.add('glow', xf(rbox(0.5, 0.1, 0.05, 0.02, 1), [sx * 0.85, 0.95, 3.27], [0.22, 0, 0]));
-    b.add('lamp', xf(new T.CircleGeometry(0.1, 10), [sx * 0.55, 0.42, -2.58], [0, Math.PI, 0]));
-  }
-  // roll cage
-  for (const z of [0.9, -0.85]) b.add('brass', tube([[-1.15, 1.2, z], [-0.95, 2.0, z - 0.1], [0, 2.15, z - 0.12], [0.95, 2.0, z - 0.1], [1.15, 1.2, z]], 0.065, 18, 6));
-  for (const sx of [-1, 1]) b.add('brass', tube([[sx * 0.95, 2.0, 0.8], [sx * 0.95, 2.05, 0], [sx * 0.95, 2.0, -0.95], [sx * 1.1, 1.3, -1.7]], 0.06, 12, 6));
-  b.add('dark', xf(rbox(1.0, 0.45, 0.25, 0.06), [0, 1.42, 0.85], [-0.4, 0, 0]));
-  b.add('glow', xf(rbox(0.32, 0.18, 0.02, 0.01, 1), [-0.22, 1.47, 0.97], [-0.4, 0, 0])); b.add('glow', xf(rbox(0.32, 0.18, 0.02, 0.01, 1), [0.22, 1.47, 0.97], [-0.4, 0, 0]));
-  b.add('dark', xf(rbox(0.9, 0.12, 0.9, 0.05), [0, 1.3, -0.25])); b.add('dark', xf(rbox(0.9, 0.7, 0.14, 0.05), [0, 1.62, -0.68], [0.15, 0, 0]));
-  for (let i = 0; i < 4; i++) b.add('dark', xf(rbox(0.6, 0.08, 0.5, 0.03, 1), [0, 1.3, -1.3 - i * 0.12 + 0.1]));
-  b.add('gun', xf(new T.CylinderGeometry(0.07, 0.07, 1.5, 8), [-0.45, 0.6, 2.9], [Math.PI / 2, 0, 0])); b.add('gun', xf(new T.CylinderGeometry(0.07, 0.07, 1.5, 8), [0.45, 0.6, 2.9], [Math.PI / 2, 0, 0]));
-  // pilot (seated)
-  b.add('pilot', xf(rbox(0.42, 0.5, 0.3, 0.08), [0, 1.66, -0.28])); b.add('pilotH', xf(new T.SphereGeometry(0.15, 14, 10), [0, 2.03, -0.25], [0, 0, 0], [1, 1.05, 1.1]));
-  b.add('glow', xf(rbox(0.2, 0.04, 0.02, 0.01, 1), [0, 2.04, -0.09]));
-  return (SPD_CACHE[team] = bakeGeos(b));
-}
+/* ---------- paint shared by the speeders' kin: planes, lifters, ferries (the speeder itself is in rigs2.js) ---------- */
 const SPD_MAT = {
   1: { paint: std(0x2f5c54, 0.45, 0.45, { map: TEX.armor.map, normalMap: TEX.armor.normal }), dark: SMAT[1].dark, brass: HMAT.bronze, glow: basic(new T.Color(3.2, 1.6, 0.6)), lamp: basic(new T.Color(3, 0.3, 0.2)), gun: SMAT[1].gun, pilot: SMAT[1].cloth, pilotH: SMAT[1].armor },
   2: { paint: std(0x6a2a1c, 0.45, 0.45, { map: TEX.armor.map, normalMap: TEX.armor.normal }), dark: SMAT[2].dark, brass: std(0x2a2826, 0.4, 0.8, { normalMap: TEX.bronze.normal }), glow: basic(new T.Color(3.0, 0.8, 0.3)), lamp: basic(new T.Color(3, 0.3, 0.2)), gun: SMAT[2].gun, pilot: SMAT[2].cloth, pilotH: SMAT[2].armor },
@@ -79,18 +46,14 @@ class Speeder extends Ent {
   constructor(team) {
     super('speeder', team); this.maxHp = this.hp = 420; this.radius = 2.6; this.aimOff = 1.1; this.cull = 5; this.bulletMul = 0.3;
     this.name = (team === 1 ? 'Kestrel ' : 'Jackal ') + (Math.random() * 90 + 10 | 0);
-    const G3 = speederGeos(team), M = SPD_MAT[team]; const r = new T.Group(); const body = new T.Group(); r.add(body);
-    for (const k in G3) { const m = new T.Mesh(G3[k], M[k]); m.castShadow = k === 'paint' || k === 'dark'; body.add(m); }
-    this.flames = [];
-    for (const sx of [-1, 1]) { const f = new T.Mesh(new T.ConeGeometry(0.5, 3, 14, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -1.5), addMat(team === 1 ? 0xff9a40 : 0xff6020, 0.75)); f.position.set(sx * 1.32, 0.95, -3.3); body.add(f); this.flames.push(f); const h = new T.Mesh(new T.CircleGeometry(0.9, 16), addMat(0x6aa8ff, 0.35)); h.position.set(sx * 1.32, 0.95, -3.35); h.rotation.y = Math.PI; body.add(h); }
-    const under = new T.Mesh(new T.PlaneGeometry(2.6, 4.4).rotateX(Math.PI / 2), addMat(0x6ab0ff, 0.35)); under.position.y = 0.2; body.add(under);
+    const G = new.target === Speeder ? buildSpeederModel(team) : { root: new T.Group(), body: new T.Group(), flames: [], skins: [] }, r = G.root, body = G.body; this.flames = G.flames; this.skins = G.skins; /* trucks and lifters bring their own body */
     this.obj = r; this.body = body; this.yaw = 0; this.speed = 0; this.vy = 0; this.air = false; this.pitch = 0; this.roll = 0; this.steerS = 0;
     this.think = 0; this.cool = 0; this.burst = 0; this.wp = 0; this.route = ROUTES[(Math.random() * ROUTES.length) | 0]; this.seed = Math.random() * 10; this.boostE = 1;
   }
   spawnAt(p, yaw) { this.pos.set(p.x, groundY(p.x, p.z) + 1.3, p.z); this.yaw = yaw !== undefined ? yaw : (this.team === 1 ? Math.PI : 0); let best = 0, bd = 1e9; this.route.forEach((w, i) => { const d = Math.hypot(w[0] - p.x, w[1] - p.z); if (d < bd) { bd = d; best = i; } }); this.wp = best; this.speed = 20; }
   fwd(out) { return out.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
   die(src) {
-    startTumble(this, this.fwd(_v1), Math.max(10, this.speed * 0.8), 1.1);
+    rigBurn(this.skins, 'spd'); for (const f of this.flames) f.visible = false; startTumble(this, this.fwd(_v1), Math.max(10, this.speed * 0.8), 1.1);
     if (src && src.isPlayer) comms('You', `Speeder ${this.name} is down!`, 'b');
     if (!this.isPlayer && !this.noRespawn) SPAWNER.queue('speeder', this.team, 16);
   }
@@ -122,7 +85,7 @@ class Speeder extends Ent {
     }
   }
   fireGuns(tp) {
-    for (const sx of [-0.45, 0.45]) { _v1.set(sx, 0.6, 3.7).applyQuaternion(this.obj.quaternion).add(this.pos); fireProj({ from: _v1, to: tp, speed: 520 + Math.max(0, this.speed), kind: 'bolt', team: this.team, src: this, dmg: this.isPlayer ? 30 : 20, splash: 1.6, w: 0.16, len: 6, color: TEAM[this.team].laser, fx: 0.5 }); fxMuzzle(_v1, TEAM[this.team].laser); }
+    for (const sx of [-0.45, 0.45]) { _v1.set(sx, 0, 3.7).applyQuaternion(this.obj.quaternion).add(this.pos); fireProj({ from: _v1, to: tp, speed: 520 + Math.max(0, this.speed), kind: 'bolt', team: this.team, src: this, dmg: this.isPlayer ? 30 : 20, splash: 1.6, w: 0.16, len: 6, color: TEAM[this.team].laser, fx: 0.5 }); fxMuzzle(_v1, TEAM[this.team].laser); }
     snd('laser', this.pos, this.isPlayer ? 0.3 : 0.35);
   }
   update(dt) {

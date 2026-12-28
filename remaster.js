@@ -149,7 +149,7 @@ function remasterMark(inst2) {
     for (const m of [].concat(o.material)) {
       if (!m || !m.isMeshStandardMaterial) continue;
       if (m.emissiveMap === facadeLit || m.emissiveMap === glassPair.lit) { if (m.userData.dayLit === undefined) { m.userData.dayLit = m.emissiveIntensity; REMASTER.lit.add(m); } m.envMapIntensity = 1.25; m.roughness = Math.min(m.roughness, 0.42); }
-      if (moving.has(m) || m.transparent || m.fog === false || m.normalMap && m !== terrain.material && !m.map) continue;
+      if (moving.has(m) || m.userData.mover || m.transparent || m.fog === false || m.normalMap && m !== terrain.material && !m.map) continue;
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       if (o.isSkinnedMesh || inst && (!inst2 || INST_MOVING.has(o))) continue;
       let sc = o.matrixWorld.getMaxScaleOnAxis(); if (inst) { let k = 0; for (let i = 0; i < Math.min(o.count, 12); i++) { o.getMatrixAt(i, _m); k = Math.max(k, _m.getMaxScaleOnAxis()); } sc *= k; }

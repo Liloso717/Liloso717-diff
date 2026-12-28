@@ -22,3 +22,5 @@ Biggs (hero): made with Nano Banana 3 and Tripo 3D on YouArt (`herodata.js`), ri
 Tank: made with Tripo 3D on YouArt (`tankdata.js`), turret and recoil in `tank.js`.
 
 Troop truck and fighter jet: made with Tripo 3D on YouArt (`vehdata.js`), wheels, bed and missiles in `rigs.js`.
+
+Gunship, dropship, speeder, walker and destroyer: made with Tripo 3D on YouArt (`vehdata2.js`), moving parts in `rigs2.js`, the ship put together in `navy.js`.

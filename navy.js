@@ -27,105 +27,19 @@ function updateFlags(dt) {
   }
 }
 
-function hullGeometry(team) {
-  const NS = 30, NP = 9; const pos = [], col = [], idx = [], uv = [];
-  const W = t => { if (t < 0.6) return 7.0 + Math.sin(t / 0.6 * Math.PI / 2) * 0.7; const k = (t - 0.6) / 0.4; return 7.7 * Math.sqrt(Math.max(0, 1 - Math.pow(k, 1.7))); };
-  const deckY = t => 4 + Math.max(0, t - 0.5) * 6;
-  const keelY = t => -3.6 + (t > 0.82 ? Math.pow((t - 0.82) / 0.18, 1.5) * 4.5 : 0) + (t < 0.06 ? (0.06 - t) * 30 : 0);
-  const base = team === 1 ? [0.36, 0.39, 0.42] : [0.25, 0.21, 0.21];
-  const ring = (t) => { const w = Math.max(0.02, W(t)), dy = deckY(t), ky = keelY(t); const ctrl = [[0, ky], [w * 0.55, ky + 0.25], [w * 0.82, ky + 1.3], [w * 0.92, Math.min(0, dy - 1)], [w, dy]]; const out = []; for (let i = 0; i < NP; i++) { const s = i / (NP - 1) * 4, a = Math.floor(Math.min(3, s)), f = s - a; const p0 = ctrl[a], p1 = ctrl[a + 1]; out.push([lerp(p0[0], p1[0], f), lerp(p0[1], p1[1], f)]); } return out; };
-  const L = 90, z0 = -44;
-  for (let si = 0; si <= NS; si++) {
-    const t = si / NS, z = z0 + t * L, r = ring(t);
-    for (const side of [-1, 1]) for (let i = 0; i < NP; i++) {
-      const [x, y] = r[i]; pos.push(x * side, y, z); uv.push(z / 12, y / 6);
-      const n = vnoise(z * 0.6, y * 1.4 + side * 20); const rust = smooth(0.7, 0.9, n) * (y > 0.5 ? 1 : 0);
-      let c = y < -0.35 ? [0.3, 0.07, 0.05] : y < 0.45 ? [0.05, 0.05, 0.05] : base.map(v => v * (0.92 + n * 0.12));
-      c = c.map((v, k) => lerp(v, [0.32, 0.17, 0.08][k], rust * 0.6)); col.push(c[0], c[1], c[2]);
-    }
-  }
-  const row = NP * 2;
-  for (let si = 0; si < NS; si++) for (const side of [0, 1]) for (let i = 0; i < NP - 1; i++) {
-    const a = si * row + side * NP + i, b = a + 1, c = a + row, d = c + 1;
-    if (side === 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
-  }
-  // transom
-  for (let i = 0; i < NP - 1; i++) { const a = i, b = i + 1, c = NP + i, d = NP + i + 1; idx.push(a, b, c, b, d, c); }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-  // deck outline
-  const shape = new T.Shape(); const pts = []; for (let si = 0; si <= NS; si++) { const t = si / NS; pts.push([W(t) * 0.98, z0 + t * L]); }
-  shape.moveTo(-pts[0][0], -pts[0][1]); for (const p of pts) shape.lineTo(-p[0], -p[1]); for (let i = pts.length - 1; i >= 0; i--) shape.lineTo(pts[i][0], -pts[i][1]); shape.closePath();
-  const dg = new T.ShapeGeometry(shape); dg.rotateX(-Math.PI / 2); const dp = dg.attributes.position; for (let i = 0; i < dp.count; i++) { const z = dp.getZ(i), t = (z - z0) / L; dp.setY(i, deckY(t) + 0.05); } dg.computeVertexNormals();
-  const duv = dg.attributes.uv; for (let i = 0; i < dp.count; i++) duv.setXY(i, dp.getX(i) / 16 + 0.5, dp.getZ(i) / 16);
-  return { hull: g, deck: dg, W, deckY, L, z0 };
-}
-const NAVY_MAT = {
-  hull: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.35, normalMap: TEX.armor.normal, side: T.DoubleSide }),
-  deck: new T.MeshStandardMaterial({ map: deckTex, roughness: 0.9, metalness: 0.1 }),
-};
-function buildNavalModel(team, hullNo) {
-  const r = new T.Group(); const H_ = hullGeometry(team); const M = MAT[team];
-  const sup = std(team === 1 ? 0x7d8890 : 0x4a3c3a, 0.55, 0.4, { map: TEX.armor.map, normalMap: TEX.armor.normal });
-  const mats = { sup, dark: SMAT[team].dark, gun: SMAT[team].gun, glow: M.glow, win: basic(new T.Color(2.2, 1.9, 1.3)), white: std(0xe8e4dc, 0.6, 0.1), orange: std(0xe0761f, 0.6, 0.1), red: basic(new T.Color(4, 0.2, 0.15)), green: basic(new T.Color(0.2, 4, 0.6)), lamp: basic(new T.Color(4, 4, 3.6)), rail: std(0x9aa0a4, 0.4, 0.8) };
-  const hull = new T.Mesh(H_.hull, NAVY_MAT.hull); hull.castShadow = true; hull.receiveShadow = true; r.add(hull);
-  const deck = new T.Mesh(H_.deck, NAVY_MAT.deck); deck.receiveShadow = true; r.add(deck);
-  const dY = z => H_.deckY((z - H_.z0) / H_.L);
-  const b = bucket();
-  // forward superstructure + bridge
-  const bz = 4, by = dY(bz);
-  b.add('sup', xf(rbox(11, 5, 13, 0.6), [0, by + 2.5, bz])); b.add('sup', xf(rbox(9.5, 3.6, 8, 0.5), [0, by + 6.8, bz + 1.5]));
-  b.add('win', xf(rbox(9.6, 0.9, 0.2, 0.1, 1), [0, by + 7.4, bz + 5.55], [-0.25, 0, 0])); for (const sx of [-1, 1]) b.add('win', xf(rbox(0.2, 0.9, 6.5, 0.1, 1), [sx * 4.8, by + 7.4, bz + 1.5]));
-  for (const sx of [-1, 1]) { b.add('sup', xf(rbox(3, 0.4, 3, 0.15, 1), [sx * 6.2, by + 5.5, bz + 3.8])); b.add(sx < 0 ? 'red' : 'green', xf(new T.SphereGeometry(0.25, 8, 6), [sx * 7.6, by + 6, bz + 3.8])); }
-  b.add('sup', xf(rbox(7, 1.6, 6, 0.4), [0, by + 9.4, bz + 0.5]));
-  // lattice mast + radars
-  const mz = bz - 1, my = by + 10.2;
-  for (const [x, z] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) b.add('dark', limb(V(x * 1.3, my, mz + z * 1.3), V(x * 0.3, my + 14, mz + z * 0.3), 0.14, 0.1, 6));
-  for (let i = 1; i < 5; i++) { const y = my + i * 3, s = 1.3 - i * 0.22; b.add('dark', xf(rbox(2.8 * s + 0.4, 0.15, 2.8 * s + 0.4, 0.05, 1), [0, y, mz])); }
-  b.add('dark', xf(new T.CylinderGeometry(0.1, 0.1, 6, 6), [0, my + 17, mz])); b.add('lamp', xf(new T.SphereGeometry(0.22, 8, 6), [0, my + 20, mz]));
-  for (const sx of [-1, 1]) b.add('dark', xf(rbox(0.3, 0.3, 4, 0.08, 1), [sx * 1.8, my + 12, mz], [0, 0, sx * 0.3]));
-  // VLS missile hatches
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 6; j++) b.add('dark', xf(rbox(0.9, 0.12, 0.9, 0.05, 1), [-1.6 + i * 1.07, dY(14) + 0.12, 13 + j * 1.07]));
-  // aft superstructure, hangar, funnel
-  const az = -17, ay = dY(az);
-  b.add('sup', xf(rbox(10.5, 5.5, 15, 0.5), [0, ay + 2.75, az])); b.add('dark', xf(rbox(7, 4, 0.2, 0.1, 1), [0, ay + 2.2, az - 7.55]));
-  b.add('sup', xf(rbox(5, 5, 6, 0.6), [0, ay + 7.5, az + 3], [0.12, 0, 0])); b.add('dark', xf(rbox(4.2, 0.6, 5.2, 0.2, 1), [0, ay + 10.2, az + 2.7], [0.12, 0, 0]));
-  for (const sx of [-1, 1]) for (const z of [-4, 2]) { b.add('orange', xf(new T.CylinderGeometry(0.8, 0.8, 3.4, 12), [sx * 5.9, ay + 3.8, az + z], [Math.PI / 2, 0, 0])); b.add('orange', xf(new T.SphereGeometry(0.8, 10, 8), [sx * 5.9, ay + 3.8, az + z + 1.7])); b.add('orange', xf(new T.SphereGeometry(0.8, 10, 8), [sx * 5.9, ay + 3.8, az + z - 1.7])); }
-  // CIWS domes
-  for (const [x, y, z] of [[3, ay + 5.9, az - 3], [-3, by + 5.3, bz - 5]]) { b.add('white', xf(new T.SphereGeometry(0.9, 12, 10), [x, y + 1.2, z], [0, 0, 0], [1, 1.25, 1])); b.add('dark', xf(new T.CylinderGeometry(0.8, 0.9, 0.8, 12), [x, y + 0.2, z])); b.add('gun', xf(new T.CylinderGeometry(0.1, 0.1, 1.6, 6), [x, y + 0.8, z + 1.3], [Math.PI / 2, 0, 0])); }
-  // helideck
-  const hz = -36; const hd = new T.Mesh(new T.PlaneGeometry(11, 11).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: helideckTex, roughness: 0.8 })); hd.position.set(0, dY(hz) + 0.08, hz); r.add(hd);
-  // railings
-  for (const side of [-1, 1]) { const pts = []; for (let z = -42; z <= 38; z += 4) { const t = (z - H_.z0) / H_.L; const x = side * H_.W(t) * 0.97, y = H_.deckY(t); pts.push([x, y + 1.1, z]); if (z % 8 === 0) b.add('rail', xf(new T.CylinderGeometry(0.05, 0.05, 1.1, 4), [x, y + 0.55, z])); } b.add('rail', tube(pts, 0.05, 40, 4)); }
-  b.add('lamp', xf(new T.SphereGeometry(0.2, 8, 6), [0, dY(-44) + 1.5, -43.5]));
-  bakeInto(r, b, mats, ['sup']);
-  // hull numbers
-  const numT = hullNumberTex(hullNo);
-  for (const side of [-1, 1]) { const p = new T.Mesh(new T.PlaneGeometry(5.5, 2.1), new T.MeshBasicMaterial({ map: numT, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); const t = (30 - H_.z0) / H_.L; p.position.set(side * (H_.W(t) * 0.99 + 0.05), 2.2, 30); p.rotation.y = side * Math.PI / 2 + (side > 0 ? -0.13 : 0.13); r.add(p); }
-  // turrets: superfiring pair forward
-  const turrets = [];
-  for (const [tz, lift] of [[27, 0], [17.5, 2.6]]) {
-    const t = new T.Group(); t.position.set(0, dY(tz) + lift, tz); r.add(t); const tb = bucket();
-    if (lift) tb.add('sup', xf(new T.CylinderGeometry(3.2, 3.4, 2.6, 16), [0, -1.3, 0]));
-    tb.add('dark', new T.CylinderGeometry(2.8, 3.0, 0.8, 18).translate(0, 0.4, 0));
-    const hous = rbox(4.6, 2.1, 5.6, 0.7); const hp = hous.attributes.position; for (let i = 0; i < hp.count; i++) { if (hp.getZ(i) > 1.2) hp.setY(i, hp.getY(i) * (1 - (hp.getZ(i) - 1.2) * 0.18)); } hous.computeVertexNormals(); tb.add('sup', xf(hous, [0, 1.75, 0.2]));
-    for (const sx of [-0.75, 0.75]) { tb.add('gun', xf(new T.CylinderGeometry(0.24, 0.3, 8, 10), [sx, 1.85, 6.6], [Math.PI / 2, 0, 0])); tb.add('dark', xf(new T.CylinderGeometry(0.4, 0.4, 0.9, 10), [sx, 1.85, 10.7], [Math.PI / 2, 0, 0])); }
-    tb.add('dark', xf(rbox(1.2, 0.8, 1.2, 0.2, 1), [1.6, 3.1, -1])); tb.add('glow', xf(new T.CircleGeometry(0.25, 10), [1.6, 3.1, -0.38]));
-    bakeInto(t, tb, mats, ['sup', 'dark']); turrets.push(t);
-  }
-  // radars that spin
-  const radars = [];
-  const rd1 = new T.Mesh(rbox(5.5, 1.1, 0.35, 0.15, 1), mats.dark); rd1.position.set(0, my + 15.2, mz); r.add(rd1); radars.push(rd1);
-  const rd2 = new T.Mesh(rbox(3, 0.7, 0.3, 0.1, 1), mats.dark); rd2.position.set(0, ay + 11.4, az + 2.4); r.add(rd2); radars.push(rd2);
-  // flags
-  const f1 = makeFlag(team, 3.4, 2.1); f1.position.set(0.15, my + 19.5, mz); f1.rotation.y = Math.PI / 2; r.add(f1);
-  const staff = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 5, 6), mats.rail); staff.position.set(0, dY(-43) + 2.5, -43); r.add(staff);
-  const f2 = makeFlag(team, 2.6, 1.6); f2.position.set(0.1, dY(-43) + 4.9, -43); f2.rotation.y = Math.PI / 2; r.add(f2);
-  // crew
-  const crew = []; const cm = std(team === 1 ? 0x2c4a6a : 0x5a2a1c, 0.8, 0), hm = std(team === 1 ? 0xd8dcd8 : 0x3a3a3a, 0.5, 0.3);
-  const crewG = mergeGeos([xf(rbox(0.5, 0.9, 0.35, 0.12, 1), [0, 1.15, 0]), xf(new T.CylinderGeometry(0.1, 0.1, 0.7, 6), [0.12, 0.35, 0]), xf(new T.CylinderGeometry(0.1, 0.1, 0.7, 6), [-0.12, 0.35, 0])]);
-  const headG = new T.SphereGeometry(0.17, 10, 8).translate(0, 1.8, 0);
-  for (let i = 0; i < 12; i++) { const c = new T.Group(); c.add(new T.Mesh(crewG, cm), new T.Mesh(headG, hm)); const z = rand(-40, 36); if (Math.abs(z - 4) < 7 || Math.abs(z + 17) < 8 || Math.abs(z - 22) < 8) continue; const t = (z - H_.z0) / H_.L; c.position.set(rand(-1, 1) * H_.W(t) * 0.7, H_.deckY(t), z); c.userData = { z, a: -H_.W(t) * 0.75, b: H_.W(t) * 0.75, s: rand(0.3, 1), ph: Math.random() * 6, dy: H_.deckY(t) }; r.add(c); crew.push(c); }
-  return { obj: r, turrets, radars, crew, funnel: new V3(0, ay + 10.6, az + 2.4), H: H_ };
+function buildNavalModel(team, hullNo) { /* the ship is one modelled destroyer (rigs2.js) with a gun turret cut free, a second one aft, and everything that moves added on top */
+  const R = shipParts(), S = R.S, oy = R.oy, r = new T.Group(), M = MAT[team] || MAT[1], skin = R.mats[team] || R.mats[1], dark = (SMAT[team] || SMAT[1]).dark, skins = [], put = (g, p) => { const m = new T.Mesh(g, skin); m.castShadow = m.receiveShadow = true; m.scale.setScalar(S); p.add(m); skins.push(m); return m; };
+  put(R.g.h, r).position.y = oy;
+  const hd = new T.Mesh(R.pad, R.padM); hd.position.set(0, 0.1 * S + oy + 0.12, -0.41 * S); r.add(hd);
+  const numT = hullNumberTex(hullNo); for (const side of [-1, 1]) { const p = new T.Mesh(R.num, new T.MeshBasicMaterial({ map: numT, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); p.position.set(side * (0.0935 * S + 0.12), 0.078 * S + oy, -0.2 * S); p.rotation.y = side * Math.PI / 2; r.add(p); }
+  const turrets = []; for (const [y, z, ry] of [[0.109, 0.245, 0], [0.157, -0.262, Math.PI]]) { const t = new T.Group(); t.position.set(0, y * S + oy, z * S); t.rotation.y = ry; r.add(t); const base = new T.Mesh(R.base, dark); t.add(base); put(R.g.t, t).position.set(0, -0.109 * S, -0.245 * S); turrets.push(t); }
+  const radars = []; for (const [w, y, z] of [[5, 0.349, -0.012], [3.2, 0.243, -0.196]]) { const m = new T.Mesh(rbox(w, w * 0.2, 0.3, 0.12, 1), dark); m.position.set(0, y * S + oy + 0.6, z * S); r.add(m); radars.push(m); }
+  const lamp = (x, y, z, c) => { const m = new T.Mesh(R.bulb, c); m.position.set(x * S, y * S + oy, z * S); r.add(m); }; lamp(-0.1, 0.36, -0.005, R.red); lamp(0.1, 0.36, -0.005, R.green); lamp(0, 0.468, -0.033, R.white);
+  const f1 = makeFlag(team, 3.4, 2.1); f1.position.set(0.1, 0.45 * S + oy, -0.036 * S); f1.rotation.y = Math.PI / 2; r.add(f1);
+  const staff = new T.Mesh(R.staff, dark); staff.position.set(0, 0.1 * S + oy + 2.5, -0.492 * S); r.add(staff); const f2 = makeFlag(team, 2.6, 1.6); f2.position.set(0.1, 0.1 * S + oy + 4.9, -0.492 * S); f2.rotation.y = Math.PI / 2; r.add(f2);
+  const crew = [], cm = std(team === 1 ? 0x2c4a6a : 0x5a2a1c, 0.8, 0), hm = std(team === 1 ? 0xd8dcd8 : 0x3a3a3a, 0.5, 0.3); /* hands on the open decks, bow and stern */
+  for (let i = 0; i < 8; i++) { const c = new T.Group(); c.add(new T.Mesh(R.man, cm), new T.Mesh(R.head, hm)); const bow = i < 2, z = bow ? rand(34, 37) : rand(-43, -30), w = bow ? 2.2 : 7, y = (bow ? 0.119 : 0.1) * S + oy; c.position.set(rand(-w, w), y, z); c.userData = { z, a: -w, b: w, s: rand(0.3, 1), ph: Math.random() * 6, dy: y }; r.add(c); crew.push(c); }
+  return { obj: r, turrets, radars, crew, skins, funnel: new V3(0, 0.25 * S + oy, -0.125 * S) };
 }
 
 /* ---------- foam wake ribbons ---------- */

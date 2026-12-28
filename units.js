@@ -475,36 +475,15 @@ class Tank extends Ent {
 class Walker extends Ent {
   constructor(team) {
     super('walker', team); this.maxHp = this.hp = 3200; this.radius = 7; this.aimOff = 17; this.cull = 14; this.bulletMul = 0.02;
-    const M = MAT[team]; const r = new T.Group(); const torso = new T.Group(); torso.position.y = 17; r.add(torso);
-    const add = (p, g, m, x, y, z, rx = 0) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.rotation.x = rx; o.castShadow = true; p.add(o); return o; };
-    add(torso, new T.BoxGeometry(7.5, 5, 9.5), M.armor, 0, 0, 0);
-    add(torso, new T.BoxGeometry(6, 3.2, 4), M.dark, 0, -0.4, 5.8, 0.35);
-    add(torso, new T.BoxGeometry(8.4, 1.2, 10.4), M.dark, 0, 2.6, -0.3);
-    add(torso, new T.BoxGeometry(4.6, 0.5, 0.2), M.glow, 0, 0.7, 7.5);
-    for (const sx of [-1, 1]) {
-      add(torso, new T.CylinderGeometry(0.35, 0.45, 6, 8).rotateX(Math.PI / 2), MAT_GUN, sx * 1.7, -2, 7.5);
-      add(torso, new T.BoxGeometry(2.4, 2.4, 3.6), M.dark, sx * 5, 1, 0.5);
-      for (let i = 0; i < 4; i++) add(torso, new T.CylinderGeometry(0.3, 0.3, 0.1, 6).rotateX(Math.PI / 2), M.glow, sx * 5 + (i % 2 - 0.5) * 1, 1 + ((i >> 1) - 0.5) * 1, 2.35);
-    }
-    add(torso, new T.BoxGeometry(0.15, 5, 0.15), MAT_GUN, -2.5, 4.5, -3);
-    this.legs = [];
-    for (const sx of [-1, 1]) {
-      const hip = new T.Group(); hip.position.set(sx * 3.4, 16.2, -0.5); r.add(hip);
-      add(hip, new T.SphereGeometry(1.4, 10, 8), M.dark, 0, 0, 0);
-      add(hip, new T.BoxGeometry(1.5, 8.4, 1.8).translate(0, -4.2, 0), M.armor, 0, 0, 0);
-      const knee = new T.Group(); knee.position.y = -8.4; hip.add(knee); add(knee, new T.SphereGeometry(1.1, 10, 8), M.dark, 0, 0, 0);
-      add(knee, new T.BoxGeometry(1.3, 9, 1.4).translate(0, -4.5, 0), M.armor, 0, 0, 0);
-      const ankle = new T.Group(); ankle.position.y = -9; knee.add(ankle); const foot = add(ankle, new T.BoxGeometry(3.2, 0.9, 4.6), M.dark, 0, -0.3, 0.6);
-      this.legs.push({ hip, knee, ankle, foot, off: sx > 0 ? 0 : Math.PI, last: 0 });
-    }
+    const W = buildWalkerModel(team), r = W.root, torso = W.torso; this.legs = W.legs; this.skins = W.skins; /* the models are in rigs2.js */
     this.torso = torso; this.obj = r; this.heading = 0; this.phase = 0; this.speed = 0; this.cool = 1; this.mcool = rand(4, 8); this.think = 0; this.goal = new V3(); this.goalT = 0; this.gun = 0; this.torsoYaw = 0;
   }
   spawnAt(p) { this.pos.set(p.x, groundY(p.x, p.z), p.z); this.heading = this.team === 1 ? Math.PI : 0; }
   die(src) {
-    this.deadT = 0; this.fallDir = Math.random() < 0.5 ? 1 : -1; comms(null, `${TEAM[this.team].short} walker ${this.name} is going down!`, this.team === 1 ? 'b' : 'r');
+    this.deadT = 0; rigBurn(this.skins, 'walk'); this.fallDir = Math.random() < 0.5 ? 1 : -1; comms(null, `${TEAM[this.team].short} walker ${this.name} is going down!`, this.team === 1 ? 'b' : 'r');
     if (!this.isPlayer && !this.noRespawn) SPAWNER.queue('walker', this.team, 50);
   }
-  muzzle(i, out) { const a = this.heading + this.torsoYaw; const sx = i ? 1.7 : -1.7; const s = Math.sin(a), c = Math.cos(a); return out.set(this.pos.x + sx * c + 10.5 * s, this.pos.y + 15 + this.torso.position.y - 17, this.pos.z - sx * s + 10.5 * c); }
+  muzzle(i, out) { const a = this.heading + this.torsoYaw; const sx = i ? 7 : -7; const s = Math.sin(a), c = Math.cos(a); return out.set(this.pos.x + sx * c + 5.6 * s, this.pos.y + 17.4 + this.torso.position.y - 17, this.pos.z - sx * s + 10.5 * c); }
   fireGuns(tp) {
     this.gun ^= 1; this.muzzle(this.gun, _v1);
     fireProj({ from: _v1, to: tp, speed: 300, kind: 'bolt', team: this.team, src: this, dmg: 170, splash: 5, w: 0.7, len: 14, color: TEAM[this.team].laser, fx: 1.4 });
@@ -512,8 +491,8 @@ class Walker extends Ent {
   }
   fireMissiles(tp, tgt) {
     for (let i = 0; i < 6; i++) setTimeout(() => {
-      if (!this.alive) return; const a = this.heading + this.torsoYaw; const sx = i % 2 ? 5 : -5;
-      _v1.set(this.pos.x + sx * Math.cos(a) + 3 * Math.sin(a), this.pos.y + 19, this.pos.z - sx * Math.sin(a) + 3 * Math.cos(a));
+      if (!this.alive) return; const a = this.heading + this.torsoYaw; const sx = i % 2 ? 3.6 : -3.6;
+      _v1.set(this.pos.x + sx * Math.cos(a) - 4 * Math.sin(a), this.pos.y + 21.6, this.pos.z - sx * Math.sin(a) - 4 * Math.cos(a)); /* out of the two boxes on its back */
       _v2.copy(tp).add(randDir(_v3).multiplyScalar(5));
       fireProj({ from: _v1, to: _v2, vel: _v3.set(Math.sin(a) * 30, 40, Math.cos(a) * 30), speed: 110, kind: 'missile', team: this.team, src: this, dmg: 140, splash: 6, w: 0.3, len: 1.6, color: [3, 1.5, 0.5], homing: 2.5, target: tgt, maxDist: 900, fx: 1.3 });
       snd('missile', _v1, 0.6);
@@ -524,7 +503,7 @@ class Walker extends Ent {
     const amp = Math.min(1, Math.abs(this.speed) / 2.5);
     for (const L of this.legs) {
       const ph = this.phase + L.off, s = Math.sin(ph), c = Math.cos(ph);
-      const a1 = -0.42 + s * 0.38 * amp, lift = Math.max(0, c) * 0.55 * amp, a2 = 0.86 + lift;
+      const a1 = -0.04 * amp + s * 0.36 * amp - Math.max(0, c) * 0.16 * amp, lift = Math.max(0, c) * 0.62 * amp, a2 = lift; /* its knees are bent as it stands: these are swings from there */
       L.hip.rotation.x = a1; L.knee.rotation.x = a2; L.ankle.rotation.x = -(a1 + a2);
       if (L.last > 0 && c <= 0 && amp > 0.3) {
         L.foot.getWorldPosition(_v1); _v1.y = groundY(_v1.x, _v1.z); fxDust(_v1, 7, 4, 6); shake(0.35, _v1); snd('stomp', _v1, 1);
@@ -578,16 +557,11 @@ class Walker extends Ent {
 class Gunship extends Ent {
   constructor(team) {
     super('gunship', team); this.maxHp = this.hp = 1000; this.radius = 5; this.cull = 8; this.bulletMul = 0.15;
-    const M = MAT[team]; const r = new T.Group(); const add = (g, m, x, y, z) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; r.add(o); return o; };
-    add(new T.BoxGeometry(3.6, 3, 11), M.armor, 0, 0, 0); add(new T.BoxGeometry(3, 2, 3.4), MAT_GLASS, 0, 0.3, 5.8);
-    add(new T.BoxGeometry(11, 0.4, 2.4), M.dark, 0, 0.6, -0.5); add(new T.BoxGeometry(1, 1, 7), M.armor, 0, 0.6, -8); add(new T.BoxGeometry(0.3, 2.6, 2), M.dark, 0, 2, -10.5);
-    for (const sx of [-1, 1]) { add(new T.TorusGeometry(1.8, 0.35, 6, 18).rotateX(Math.PI / 2), M.dark, sx * 6.2, 0.6, -0.5); const disc = new T.Mesh(new T.CircleGeometry(1.6, 16).rotateX(Math.PI / 2), M.add); disc.position.set(sx * 6.2, 0.3, -0.5); r.add(disc); add(new T.BoxGeometry(0.4, 0.4, 2.2), MAT_GUN, sx * 3, 0.1, 1.5); }
-    add(new T.SphereGeometry(0.8, 8, 6), MAT_GUN, 0, -1.6, 5); add(new T.BoxGeometry(0.25, 0.25, 2.4), MAT_GUN, 0, -1.7, 6.4);
-    add(new T.BoxGeometry(2.4, 0.2, 0.1), M.glow, 0, 0.6, 7.55);
+    const G = buildGunshipModel(team), r = G.root; this.fans = G.fans; this.skins = G.skins;
     this.obj = r; this.yaw = 0; this.theta = Math.random() * 6; this.cp = null; this.think = 0; this.cool = 2; this.rcool = rand(4, 7); this.bank = 0;
   }
   spawnAt(p) { this.pos.set(p.x, groundY(p.x, p.z) + 30, p.z); }
-  die(src) { this.deadT = 0; this.spin = rand(2, 4) * (Math.random() < 0.5 ? -1 : 1); fxExplosion(this.pos, 2); SPAWNER.queue('gunship', this.team, 40); }
+  die(src) { this.deadT = 0; rigBurn(this.skins, 'gun'); this.spin = rand(2, 4) * (Math.random() < 0.5 ? -1 : 1); fxExplosion(this.pos, 2); SPAWNER.queue('gunship', this.team, 40); }
   update(dt) {
     if (!this.alive) {
       this.deadT += dt; this.vel.y -= 14 * dt; this.pos.addScaledVector(this.vel, dt); this.yaw += this.spin * dt; this.obj.position.copy(this.pos); this.obj.rotation.set(0.4, this.yaw, this.deadT, 'YXZ');
@@ -609,17 +583,17 @@ class Gunship extends Ent {
     const lookA = this.target ? Math.atan2(this.target.pos.x - this.pos.x, this.target.pos.z - this.pos.z) : Math.atan2(this.vel.x, this.vel.z);
     const prev = this.yaw; this.yaw = angLerp(this.yaw, lookA, 1.2 * dt); this.bank = lerp(this.bank, -angDiff(prev, this.yaw) / Math.max(dt, 0.001) * 0.6, dt * 2);
     const fwdV = this.vel.x * Math.sin(this.yaw) + this.vel.z * Math.cos(this.yaw);
-    this.obj.position.copy(this.pos); this.obj.rotation.set(fwdV * 0.012, this.yaw, clamp(this.bank, -0.5, 0.5), 'YXZ');
+    this.obj.position.copy(this.pos); this.obj.rotation.set(fwdV * 0.012, this.yaw, clamp(this.bank, -0.5, 0.5), 'YXZ'); gunFans(this, dt, fwdV);
     if (this.pos.y - groundY(this.pos.x, this.pos.z) < 30 && Math.random() < 0.3) fxDust(_v3.set(this.pos.x, groundY(this.pos.x, this.pos.z), this.pos.z), 1, 4, 8);
     if (this.target) {
       this.cool -= dt; this.rcool -= dt;
       if (this.cool <= 0) {
         this.burst = (this.burst || 0) + 1; this.cool = this.burst % 12 === 0 ? rand(1.5, 2.5) : 0.08;
-        _v1.set(0, -1.7, 7.5).applyQuaternion(this.obj.quaternion).add(this.pos); this.target.aim(_v2).add(randDir(_v3).multiplyScalar(2 + this.pos.distanceTo(this.target.pos) * 0.02));
+        _v1.set(0, 0, 8.4).applyQuaternion(this.obj.quaternion).add(this.pos); this.target.aim(_v2).add(randDir(_v3).multiplyScalar(2 + this.pos.distanceTo(this.target.pos) * 0.02));
         fireProj({ from: _v1, to: _v2, speed: 360, kind: 'bolt', team: this.team, src: this, dmg: 26, splash: 2.5, w: 0.18, len: 5, color: [3, 1.6, 0.5], fx: 0.5 }); fxMuzzle(_v1, [4, 2.5, 1]); snd('rifle', _v1, 0.55);
       }
       if (this.rcool <= 0) {
-        this.rcool = rand(6, 9); const tgt = this.target; for (let i = 0; i < 4; i++) setTimeout(() => { if (!this.alive) return; _v1.set(i % 2 ? 3 : -3, 0, 2).applyQuaternion(this.obj.quaternion).add(this.pos); fireProj({ from: _v1, to: tgt.aim(_v2), speed: 120, kind: 'missile', team: this.team, src: this, dmg: 160, splash: 6, w: 0.25, len: 1.4, color: [3, 1.5, 0.5], homing: 2, target: tgt, maxDist: 600, fx: 1.4 }); snd('missile', _v1, 0.5); }, i * 180);
+        this.rcool = rand(6, 9); const tgt = this.target; for (let i = 0; i < 4; i++) setTimeout(() => { if (!this.alive) return; _v1.set(i % 2 ? 3.4 : -3.4, -1.4, 2.4).applyQuaternion(this.obj.quaternion).add(this.pos); fireProj({ from: _v1, to: tgt.aim(_v2), speed: 120, kind: 'missile', team: this.team, src: this, dmg: 160, splash: 6, w: 0.25, len: 1.4, color: [3, 1.5, 0.5], homing: 2, target: tgt, maxDist: 600, fx: 1.4 }); snd('missile', _v1, 0.5); }, i * 180);
       }
     }
   }
@@ -712,10 +686,7 @@ class Fighter extends Ent {
 class Dropship extends Ent {
   constructor(team, mode) {
     super('dropship', team); this.maxHp = this.hp = 700; this.radius = 7; this.cull = 10; this.bulletMul = 0.15;
-    const M = MAT[team]; const r = new T.Group(); const add = (g, m, x, y, z) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; r.add(o); return o; };
-    add(new T.BoxGeometry(6, 4.2, 15), M.armor, 0, 0, 0); add(new T.BoxGeometry(5, 2.4, 4), MAT_GLASS, 0, 0.8, 7.6); add(new T.BoxGeometry(7, 0.6, 10), M.dark, 0, 2.4, -1);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { add(new T.CylinderGeometry(1.1, 1.3, 2.4, 10), M.dark, sx * 4.4, -0.4, sz * 4.5); const d = new T.Mesh(new T.CircleGeometry(1, 12).rotateX(Math.PI / 2), M.add); d.position.set(sx * 4.4, -1.7, sz * 4.5); r.add(d); }
-    add(new T.BoxGeometry(5, 0.2, 0.1), M.glow, 0, -1, 7.55);
+    const D = buildDropshipModel(team), r = D.root; this.flame = D.flame; this.skins = D.skins;
     this.obj = r; this.mode = mode || 'drop'; this.state = 'launch'; this.lz = new V3(); this.t = 0; this.yaw = 0; this.cp = null; this.boardTarget = null;
   }
   spawnAt(p) { this.pos.copy(p); this.home = p.clone(); this.newLZ(); }
@@ -724,7 +695,7 @@ class Dropship extends Ent {
     const owned = CPS.filter(c => c.owner === this.team); const cp = owned.length && Math.random() < 0.75 ? pick(owned) : pickObjective(this.team, this.pos); this.cp = cp;
     const a = Math.random() * 6.28; this.lz.set(cp.x + Math.cos(a) * 35, 0, cp.z + Math.sin(a) * 35); this.lz.y = groundY(this.lz.x, this.lz.z); this.state = 'fly';
   }
-  die(src) { this.deadT = 0; this.spin = 2; fxExplosion(this.pos, 2.5); if (this.mode === 'board') comms(null, this.team === 1 ? 'Boarding craft lost!' : 'Enemy boarding craft destroyed.', 'cmd'); if (!this.oneShot) SPAWNER.queue('dropship', this.team, 30); }
+  die(src) { this.deadT = 0; rigBurn(this.skins, 'drop'); this.flame.visible = false; this.spin = 2; fxExplosion(this.pos, 2.5); if (this.mode === 'board') comms(null, this.team === 1 ? 'Boarding craft lost!' : 'Enemy boarding craft destroyed.', 'cmd'); if (!this.oneShot) SPAWNER.queue('dropship', this.team, 30); }
   update(dt) {
     if (!this.alive) { this.deadT += dt; this.vel.y -= 12 * dt; this.pos.addScaledVector(this.vel, dt); this.yaw += this.spin * dt; this.obj.position.copy(this.pos); this.obj.rotation.set(0.3, this.yaw, this.deadT * 0.7, 'YXZ'); FXS.spawn(this.pos.x, this.pos.y, this.pos.z, 0, 1, 0, 4, 2, 8, 0.08, 0.07, 0.06, 0.2, 0.18, 0.16, 0.9, 0.3, 0.4); if (this.pos.y < groundY(this.pos.x, this.pos.z) + 1 || this.deadT > 10) { fxExplosion(this.pos, 4.5); this.remove = true; } return; }
     this.t += dt; let target, spd = 45;
@@ -748,7 +719,7 @@ class Dropship extends Ent {
     const gy = groundY(this.pos.x, this.pos.z); if (this.state !== 'descend' && this.state !== 'landed' && this.pos.y < gy + 30) this.pos.y = lerp(this.pos.y, gy + 30, dt * 2);
     const hb = buildingAt(_v3.set(this.pos.x, this.pos.y - 4, this.pos.z)); if (hb) this.pos.y = hb.top + 8;
     if (this.vel.lengthSq() > 4) this.yaw = angLerp(this.yaw, Math.atan2(this.vel.x, this.vel.z), dt * 1.2);
-    this.obj.position.copy(this.pos); this.obj.rotation.set(Math.min(0.25, this.vel.length() * 0.004), this.yaw, 0, 'YXZ');
+    this.obj.position.copy(this.pos); this.obj.rotation.set(Math.min(0.25, this.vel.length() * 0.004), this.yaw, 0, 'YXZ'); this.flame.scale.z = (0.06 + Math.min(0.24, Math.hypot(this.vel.x, this.vel.z) * 0.006)) * rand(0.85, 1.15);
     if (this.state === 'descend' && this.pos.y - gy < 25 && Math.random() < 0.6) fxDust(_v3.set(this.pos.x, gy, this.pos.z), 2, 5, 10);
   }
 }
@@ -758,12 +729,12 @@ class Naval extends Ent {
   constructor(team, lane) {
     super('naval', team); this.maxHp = this.hp = 3200; this.radius = 18; this.cull = 45; this.bulletMul = 0.01; this.aimOff = 6; this.lane = lane;
     const NM = buildNavalModel(team, (team === 1 ? 'MCS ' : 'VDS ') + (20 + ((Math.random() * 70) | 0)));
-    this.turrets = NM.turrets; this.radars = NM.radars; this.crew = NM.crew; this.funnel = NM.funnel; this.wake = new Wake(); this.smokeT = 0;
+    this.skins = NM.skins; this.turrets = NM.turrets; this.radars = NM.radars; this.crew = NM.crew; this.funnel = NM.funnel; this.wake = new Wake(); this.smokeT = 0;
     this.obj = NM.obj; this.yaw = team === 1 ? Math.PI : 0; this.cool = rand(2, 4); this.bcool = rand(6, 12); this.wp = new V3(); this.sinkT = 0; this.lastWake = 0;
   }
   spawnAt(p) { this.pos.set(p.x, 0, p.z); this.newWp(); }
   newWp() { const zr = this.team === 1 ? [rand(-250, 300)] : [rand(-300, 250)]; this.wp.set(Math.min(BOUND - 12, coastX(zr[0]) + 50 + this.lane * 60 + rand(-15, 15)), 0, zr[0]); } /* the east sea lanes, inside the map */
-  die(src) { this.sinkT = 0; comms(null, `${this.name} is going down! Abandon ship!`, this.team === 1 ? 'b' : 'r'); for (let i = 0; i < 4; i++) addEmitter(new V3(rand(-5, 5), 6, rand(-30, 20)), 2.4, 40, this.obj, new V3(rand(-5, 5), 6, rand(-30, 20))); fxExplosion(_v1.copy(this.pos).setY(6), 5); SPAWNER.queue('naval' + this.lane, this.team, 50); }
+  die(src) { this.sinkT = 0; rigBurn(this.skins, 'ship'); comms(null, `${this.name} is going down! Abandon ship!`, this.team === 1 ? 'b' : 'r'); for (let i = 0; i < 4; i++) addEmitter(new V3(rand(-5, 5), 6, rand(-30, 20)), 2.4, 40, this.obj, new V3(rand(-5, 5), 6, rand(-30, 20))); fxExplosion(_v1.copy(this.pos).setY(6), 5); SPAWNER.queue('naval' + this.lane, this.team, 50); }
   update(dt) {
     const bob = waveH(this.pos.x, this.pos.z);
     if (!this.alive) {
