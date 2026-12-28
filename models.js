@@ -230,8 +230,8 @@ function animateHero(H, dt, speed, st) {
 
 /* ---------- infantry: two distinct armies, built once per team and shared ---------- */
 const SMAT = {
-  1: { armor: std(0x9aa6b2, 0.42, 0.5, { map: TEX.armor.map, normalMap: TEX.armor.normal }), cloth: std(0x3a4148, 0.9, 0, { map: TEX.cloth.map, normalMap: TEX.cloth.normal }), dark: std(0x23282e, 0.5, 0.5, { map: TEX.armor.map, normalMap: TEX.armor.normal }), glow: basic(new T.Color(0.6, 1.8, 3.0)), gun: std(0x1b1d21, 0.38, 0.7, { normalMap: TEX.armor.normal }), glass: std(0x050a10, 0.05, 1.0), accent: std(0xd8dcde, 0.35, 0.6) },
-  2: { armor: std(0x6a2a24, 0.42, 0.5, { map: TEX.armor.map, normalMap: TEX.armor.normal }), cloth: std(0x2a2120, 0.9, 0, { map: TEX.cloth.map, normalMap: TEX.cloth.normal }), dark: std(0x1c1716, 0.5, 0.5, { map: TEX.armor.map, normalMap: TEX.armor.normal }), glow: basic(new T.Color(3.0, 1.0, 0.3)), gun: std(0x1a1716, 0.38, 0.7, { normalMap: TEX.armor.normal }), glass: std(0x0d0505, 0.05, 1.0), accent: std(0x9a7a4a, 0.35, 0.7) },
+  1: { armor: std(0xc4581c, 0.42, 0.5, { map: TEX.armor.map, normalMap: TEX.armor.normal }), cloth: std(0x3a4148, 0.9, 0, { map: TEX.cloth.map, normalMap: TEX.cloth.normal }), dark: std(0x23282e, 0.5, 0.5, { map: TEX.armor.map, normalMap: TEX.armor.normal }), glow: basic(new T.Color(3.0, 1.2, 0.2)), gun: std(0x1b1d21, 0.38, 0.7, { normalMap: TEX.armor.normal }), glass: std(0x050a10, 0.05, 1.0), accent: std(0xd8dcde, 0.35, 0.6) },
+  2: { armor: std(0x553498, 0.42, 0.5, { map: TEX.armor.map, normalMap: TEX.armor.normal }), cloth: std(0x2a2120, 0.9, 0, { map: TEX.cloth.map, normalMap: TEX.cloth.normal }), dark: std(0x1c1716, 0.5, 0.5, { map: TEX.armor.map, normalMap: TEX.armor.normal }), glow: basic(new T.Color(1.6, 0.6, 3.2)), gun: std(0x1a1716, 0.38, 0.7, { normalMap: TEX.armor.normal }), glass: std(0x0d0505, 0.05, 1.0), accent: std(0x9a7a4a, 0.35, 0.7) },
 };
 const TROOP_CACHE = {};
 function bakeGeos(b) { const o = {}; for (const k of Object.keys(b)) { if (k === 'add' || !b[k].length) continue; o[k] = mergeGeos(b[k]); } return o; }

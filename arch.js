@@ -14,7 +14,7 @@ const glassPair = (() => { /* curtain wall: big panes that carry one long reflec
   return { map: mk(false), lit: mk(true) };
 })();
 const shopTex = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); const cols = ['#ffb35a', '#7fd0ff', '#ff6a8a', '#b8ff7a', '#ffe08a']; for (let i = 0; i < 8; i++) { const x = i * 32 + 3; g.fillStyle = Math.random() < 0.7 ? cols[i % 5] : '#1a1a1a'; g.globalAlpha = 0.85; g.fillRect(x, 20, 26, 40); g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(x + 12, 20, 2, 40); } });
-const SIGNS = ['KESSA COLA', 'MERIDIAN BANK', 'NOVA TRANSIT', 'ORBITAL TOURS', 'RAMEN 24H', 'EVAC ROUTE ▸', 'TIDEWATER FISH', 'HOLO-NET'].map((t, i) => {
+const SIGNS = ['KESSA COLA', 'MERIDIAN BANK', 'NOVA TRANSIT', 'ORBITAL TOURS', 'RAMEN 24H', 'NIGHT MARKET', 'TIDEWATER FISH', 'HOLO-NET'].map((t, i) => {
   const c = ['#ff3d6a', '#5ccaff', '#ffb547', '#9b7cff', '#ff6a2a', '#3dff9a', '#5ae0ff', '#ff4ad8'][i];
   const tex = textTex(256, 64, (g) => { g.fillStyle = '#080808'; g.fillRect(0, 0, 256, 64); g.strokeStyle = c; g.lineWidth = 3; g.strokeRect(4, 4, 248, 56); g.fillStyle = c; g.font = '800 34px "Saira Extra Condensed", Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = c; g.shadowBlur = 12; g.fillText(t, 128, 34); });
   return new T.MeshBasicMaterial({ map: tex, color: new T.Color(1.8, 1.8, 1.8) });

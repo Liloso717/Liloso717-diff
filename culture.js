@@ -112,34 +112,13 @@ for (const D of CULT_DEF) {
   marketMesh(cp, C);
   CULT.d[D.id] = C;
 }
-/* One line in the people row, and only when it is worth a line: a catastrophe or a Villain at work still wins it,
-   then empty granaries, then whichever district is holding a festival. Nothing new appears on a quiet HUD. */
-{
-  const _cl = catLine;
-  catLine = function () {
-    const base = _cl(); if (base) return base;
-    if (typeof AGRI !== 'undefined' && AGRI.food < 160) return `<div class="pcat warn">Granaries down to ${Math.round(AGRI.food)} · the districts are going hungry</div>`;
-    let F = null, fd = 1e9;
-    for (const id in CULT.d) { const C = CULT.d[id]; if (C.state !== 'festival') continue; const d = C.cp.pos.distanceTo(camera.position); if (d < fd) { fd = d; F = C; } }
-    if (F) return `<div class="pcat">${F.cp.name} is holding ${F.fest} · they are sheltering their own</div>`;
-    return '';
-  };
-}
-/* ---------- culture is shelter: a district that still has its monument, its market and its festival keeps its people ---------- */
-{ const _sh = shelterAt; shelterAt = function (cp) { const C = CULT.d[cp.id]; return _sh(cp) + (C ? C.morale * 0.6 : 0); }; }
 const cultHostile = (C, r) => { for (const e of ENTS) { if (!e.alive || !isHostile(e.team) || e.pos.y > 220) continue; if (Math.hypot(e.pos.x - C.cp.x, e.pos.z - C.cp.z) < r) return true; } return false; };
-function cultFestival(C) {
-  C.state = 'festival'; C.festT = rand(48, 70); CULT.fests++;
-  comms(C.cp.name, `${C.people} are holding ${C.fest}. They are staying put.`, 'b');
-  banner(`${C.cp.name}: ${C.fest}`, 'The district is holding its festival', '#ffd27a');
-  snd('chime', C.cp.pos, 0.7);
-}
 function cultTick(C, dt) {
-  const cp = C.cp, hostile = cultHostile(C, 230), held = cp.owner === 1, lost = cp.owner === 2, empty = (cp.pop || 0) <= 0;
+  const cp = C.cp, hostile = cultHostile(C, 230), held = cp.owner === 1, lost = cp.owner === 2, empty = false;
   /* state */
   if (lost) { C.state = 'rally'; C.quiet = 0; }
   else if (C.state === 'festival') { if ((C.festT -= dt) <= 0 || hostile || empty) { C.state = 'quiet'; C.quiet = 0; if (hostile) comms(C.cp.name, 'The festival is breaking up — they are coming.', 'cmd'); } }
-  else { C.quiet = hostile || empty || !held ? 0 : C.quiet + dt; if (C.quiet > 26 && !empty && agriFed()) cultFestival(C); else C.state = cp.contested ? 'contested' : 'quiet'; }
+  else { C.quiet = hostile || empty || !held ? 0 : C.quiet + dt; C.state = cp.contested ? 'contested' : 'quiet'; }
   /* morale */
   let want = 0.3;
   if (C.state === 'festival') want = 1;
@@ -157,7 +136,7 @@ function cultTick(C, dt) {
   C.brazM.emissiveIntensity = C.state === 'rally' ? 0.6 + Math.sin(TIME * 5 + C.cp.x) * 0.25 : 0;
   C.braz.visible = C.state === 'rally';
   /* the Guild raises the monument again once the district is Hero-held and quiet */
-  if (!C.b.alive && held && !cultHostile(C, 150)) { if ((C.reb += dt) > 40) { C.reb = 0; C.b.restore(); poolChip(`${C.monName} is standing again`, 'g'); comms('Builder Guild', `${C.monName} is back up. ${C.people} turned out to help.`, 'b'); } }
+  if (!C.b.alive && held && !cultHostile(C, 150)) { if ((C.reb += dt) > 40) { C.reb = 0; C.b.restore(); poolChip(`${C.monName} is standing again`, 'g'); comms('Builder Guild', `${C.monName} is back up.`, 'b'); } }
   else if (C.b.alive) C.reb = 0;
 }
 function updateCulture(dt) {
@@ -176,16 +155,5 @@ function updateCulture(dt) {
       FXS.spawn(x, y, z, rand(-0.4, 0.4), rand(2.2, 4.4), rand(-0.4, 0.4), rand(5, 8), 0.5, 1.1, 2.6, 1.7, 0.7, 1.4, 0.7, 0.2, 0.9, 0.2, 0.3);
     }
     if (d < 300 && Math.random() < dt * 0.5) snd('clank', C.cp.pos, 0.35); // the drums
-  }
-  /* the people come out for it: residents of a district at festival drift to the market square and stand about there,
-     and go back to their own doorways when it is over */
-  if ((CULT.resT = (CULT.resT || 0) - dt) <= 0) {
-    CULT.resT = 2;
-    for (const R of RES) {
-      const C = CULT.d[R.home.id]; if (!C) continue;
-      if (C.state === 'festival') {
-        if (!R.anchor0) { R.anchor0 = R.anchor.clone(); const a = rand(0, 6.283), r = rand(3, 17); R.anchor.set(C.mx + Math.cos(a) * r, 0, C.mz + Math.sin(a) * r); R.anchor.y = surfY(R.anchor.x, R.anchor.z, R.home.pos.y + 2); }
-      } else if (R.anchor0) { R.anchor.copy(R.anchor0); R.anchor0 = null; }
-    }
   }
 }

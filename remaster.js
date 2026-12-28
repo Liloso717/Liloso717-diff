@@ -143,7 +143,7 @@ function remasterMark(inst2) {
   const mark = (m, k) => { if (!m.defines) m.defines = {}; if (m.defines.SURF) return; m.defines.SURF = k; m.needsUpdate = true; REMASTER.n++; };
   mark(ARCH_MAT.rtile, 6); mark(ARCH_MAT.rslate, 7); mark(terrain.material, 3); for (const t of SCN.tiles) mark(t.m.material, 5); if (TREE_CROWNS) mark(TREE_CROWNS.material, 5); scene.updateMatrixWorld(true);
   /* instanced things that are rewritten as they move: crowds, robots, cargo, debris. The rest (containers, crates, trees) stand still */
-  const INST_MOVING = new Set([CIVM, RESM, WS.cargo, orbDebris, ...CAR_SETS, ...REMASTER.moved]); scene.traverse(o => { if (o.isInstancedMesh && o.count === 0) INST_MOVING.add(o); });
+  const INST_MOVING = new Set([WS.cargo, orbDebris, ...CAR_SETS, ...REMASTER.moved]); scene.traverse(o => { if (o.isInstancedMesh && o.count === 0) INST_MOVING.add(o); });
   scene.traverse(o => {
     if (!o.isMesh || !o.geometry) return; const inst = o.isInstancedMesh;
     for (const m of [].concat(o.material)) {
@@ -163,38 +163,6 @@ function remasterMark(inst2) {
     if (!REMASTER.v.size) scene.traverse(o => { if (o.isInstancedMesh) REMASTER.v.set(o, o.instanceMatrix.version); });
     else if (t > 1.5) { done = true; for (const [o, v] of REMASTER.v) if (o.instanceMatrix.version > v + 1) REMASTER.moved.add(o); remasterMark(true); } }; }
 remasterMark(false);
-
-/* ---------- 2 · civilians ---------- */
-{
-  const parts = [], put = (g, hex) => { if (g.index) g = g.toNonIndexed(); const n = g.attributes.position.count, a = new Float32Array(n * 3), c = new T.Color(hex); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new T.BufferAttribute(a, 3)); parts.push(g); };
-  const cap = (r, len, x, y, z, rx = 0, rz = 0, sx = 1, sz = 1) => new T.CapsuleGeometry(r, len, 3, 8).scale(sx, 1, sz).rotateX(rx).rotateZ(rz).translate(x, y, z);
-  const SKIN = 0xb98262, HAIR = 0x2a1d16, COAT = 0xd9d6cc, SHIRT = 0x6f8596, JEAN = 0x34425a, SHOE = 0x1d1c1f;
-  for (const s of [-1, 1]) {
-    put(cap(0.083, 0.34, s * 0.1, 0.64, 0, 0, s * 0.02), JEAN); put(cap(0.066, 0.32, s * 0.108, 0.27, -0.01), JEAN);              /* thigh, shin */
-    put(new T.SphereGeometry(0.085, 8, 6).scale(0.85, 0.62, 1.55).translate(s * 0.11, 0.05, 0.05), SHOE);
-    put(cap(0.062, 0.26, s * 0.262, 1.22, 0, 0, s * 0.16), COAT); put(cap(0.052, 0.22, s * 0.3, 0.96, 0.05, -0.32, s * 0.03), COAT); /* sleeves */
-    put(new T.SphereGeometry(0.052, 7, 6).scale(0.8, 1.25, 1).translate(s * 0.305, 0.8, 0.1), SKIN);
-    put(new T.SphereGeometry(0.017, 6, 5).translate(s * 0.042, 1.655, 0.112), 0x17120f); put(new T.SphereGeometry(0.026, 6, 5).scale(0.5, 1.1, 0.8).translate(s * 0.122, 1.63, 0), SKIN); /* eyes, ears */
-  }
-  put(lathe([[0.02, 0.8], [0.17, 0.82], [0.185, 0.95], [0.165, 1.1], [0.2, 1.3], [0.185, 1.4], [0.1, 1.46], [0.02, 1.47]], 12).scale(1.12, 1, 0.74), COAT);          /* jacket */
-  put(lathe([[0.075, 1.12], [0.085, 1.3], [0.05, 1.44]], 8, 0, Math.PI).rotateY(-Math.PI / 2).scale(1, 1, 0.5).translate(0, 0, 0.115), SHIRT); /* shirt front */
-  put(new T.CylinderGeometry(0.05, 0.06, 0.12, 8).translate(0, 1.49, 0), SKIN);
-  put(new T.SphereGeometry(0.125, 12, 10).scale(0.92, 1.14, 1).translate(0, 1.64, 0.005), SKIN);
-  put(new T.SphereGeometry(0.02, 6, 5).scale(0.8, 1.3, 1).translate(0, 1.63, 0.13), SKIN);
-  put(new T.SphereGeometry(0.137, 12, 8, 0, 6.2832, 0, 1.75).scale(0.95, 1.1, 1.02).rotateX(-0.42).translate(0, 1.665, -0.014), HAIR);
-  const g = mergeGeos(parts), n = g.attributes.position.count, col = new Float32Array(n * 3); let o = 0; for (const p of parts) { col.set(p.attributes.color.array, o); o += p.attributes.color.array.length; }
-  g.setAttribute('color', new T.BufferAttribute(col, 3));
-  CIVM.geometry = RESM.geometry = g; CIVM.material.vertexColors = true; CIVM.material.needsUpdate = true;
-  /* everyone in different clothes: the coat and trousers take a colour from who they are, faces stay faces */
-  CIVM.material.onBeforeCompile = sh => {
-    sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
-#ifdef USE_INSTANCING
- { float id=float(gl_InstanceID), a=fract(id*.618034), b=fract(id*.381966+.3); float skin=step(.12,color.r-color.b);
-   vec3 cloth=.55+.45*cos(6.2832*(a+vec3(0.,.33,.67))); vColor.rgb*=mix(color.b>color.r+.03?vec3(.5+b*1.6):mix(vec3(1.),cloth*1.1,.6),vec3(mix(.42,1.2,b)),skin); }
-#endif`);
-  };
-  CIVM.material.customProgramCacheKey = () => 'im-civ';
-}
 
 /* ---------- 3, 4 · lights, sea and cloud follow the hour ---------- */
 {

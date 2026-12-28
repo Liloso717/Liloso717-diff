@@ -1,7 +1,7 @@
 'use strict';
 /* ===================== IRON MERIDIAN · the company goes to the fight =====================
    Your three fireteams no longer bunch up round you. Whatever the navigation is pointing at (the post to take or
-   defend, the enemy pack, the evacuation convoy), the company makes its own way there and spreads out on arrival:
+   defend, the enemy pack), the company makes its own way there and spreads out on arrival:
    · Alpha takes the centre, stopping a little short of the objective;
    · Bravo swings round the left flank, Charlie the right, so the objective is hit from three sides;
    · they move at squad pace along the way and fight whatever they meet; once there they clear the area; troops

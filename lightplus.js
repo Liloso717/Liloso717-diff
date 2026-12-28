@@ -49,7 +49,7 @@
 const LIGHTPLUS = { leaf: 0, skin: 0, seen: new Set() };
 function lightplusMark() {
   const def = (m, k) => { if (!m || !m.isMeshStandardMaterial || (m.defines && m.defines[k] !== undefined)) return; m.defines = m.defines || {}; m.defines[k] = ''; m.needsUpdate = true; LIGHTPLUS[k === 'LEAF' ? 'leaf' : 'skin']++; };
-  def(CIVM.material, 'SKIN'); def(RESM.material, 'SKIN'); if (TREE_CROWNS) def(TREE_CROWNS.material, 'LEAF'); for (const t of SCN.tiles) def(t.m.material, 'LEAF');
+  if (TREE_CROWNS) def(TREE_CROWNS.material, 'LEAF'); for (const t of SCN.tiles) def(t.m.material, 'LEAF');
   if (typeof ENT_M !== 'undefined' && ENT_M.skin) def(ENT_M.skin, 'SKIN');
   const pe = PLAYER.ent; if (pe && pe.obj) pe.obj.traverse(o => { if (o.material && o.material.map && o.material.map === TEX.skin.map) def(o.material, 'SKIN'); });
 }

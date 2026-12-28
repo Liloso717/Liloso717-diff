@@ -90,19 +90,10 @@ if (typeof FOCUS_MK !== 'undefined' && FOCUS_MK.parentNode) FOCUS_MK.parentNode.
 {
   const _st = setText;
   setText = function (id, v) {
-    if (id === '#hint' && typeof v === 'string' && /people left/.test(v) && NAV.cur && PLAYER.ent) {
+    if (id === '#hint' && typeof v === 'string' && /^(They hold|Hold|Take|ASSAULT|PUSH|BREACH|AMBUSH) /.test(v) && NAV.cur && PLAYER.ent) {
       const c = NAV.cur, p = c.cp ? c.cp.pos : c.p, d = Math.hypot(p.x - PLAYER.ent.pos.x, p.z - PLAYER.ent.pos.z);
       v = ''; /* the bar at the top already says where to go: this line no longer repeats it */
     }
     return _st(id, v);
-  };
-}
-/* the war's warnings under the people bar (a catastrophe, a villain working a district over) only show when the place
-   is within 450 m: far-off ones were a second set of orders pulling you across the island */
-{
-  const _cl = catLine;
-  catLine = function () {
-    const pe = PLAYER.ent, h = _cl(); if (!h || !pe) return h;
-    const cp = CPS.find(c => h.includes(c.name)); return cp && Math.hypot(cp.x - pe.pos.x, cp.z - pe.pos.z) > NAV_R ? '' : h;
   };
 }

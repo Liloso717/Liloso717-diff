@@ -6,7 +6,7 @@ const PLAYER = {
   mslCd: 0, mslAmmo: 6, dealt: 0, taken: 0, lifeDealt: 0, lifeTaken: 0, wCd: 0, wmCd: 0, deadT: 0, deathPos: new V3(), hurt: 0, ads: false, camPos: new V3(), camLook: new V3(), camInit: false,
 };
 const ROLES = [ // one role: the Hero. Powers instead of guns, flight instead of rides, and a destroyer's helm on the pier.
-  { id: 'trooper', ic: 'C', nm: 'Commander', ds: 'Cape, gauntlets and no gun on you anywhere. Space and you are flying, from anywhere. The Force pulls a car off the street and throws it. Five powers on your aim point: a tornado, a hurricane, a comet, a thunder strike and an air strike. None of it can touch a civilian.', st: '160 HP' },
+  { id: 'trooper', ic: 'C', nm: 'Commander', ds: 'Cape, gauntlets and no gun on you anywhere. Space and you are flying, from anywhere. The Force pulls a car off the street and throws it. Five powers on your aim point: a tornado, a hurricane, a comet, a thunder strike and an air strike.', st: '160 HP' },
 ];
 const KEYS = [['W A S D', 'Move · flying: steer'], ['Mouse', 'Aim'], ['Space', 'FLY · press it anywhere, press it again to drop'], ['Shift', 'Fly faster'], ['X', 'Descend while flying'], ['F', 'The Force: pull a car to you, press again to throw it'], ['1', 'Tornado'], ['2', 'Hurricane'], ['3', 'Comet'], ['4', 'Thunder strike'], ['5', 'Air strike'], ['Right click (flying)', 'Dive: fold up and smash down where you look'], ['Land and stay', 'On a catastrophe: defuse it · by a downed civilian: get them up · in a Hero district: muster a convoy'], ['F9', 'Unstick: reset the camera and put you back on your feet']];
 
@@ -329,7 +329,7 @@ function playerCamera(dt) {
    "where now" with a single answer instead of a menu. */
 const mkEl = $('#markers');
 const FOCUS_MK = (() => { const m = document.createElement('div'); m.className = 'mk'; const b = document.createElement('b'), q = document.createElement('small'); m.appendChild(b); m.appendChild(q); mkEl.appendChild(m); m._name = b; m._sub = q; return m; })();
-const focusCP = () => (POOL.cat && POOL.cat.cp) || (POOL.raid && POOL.raid.cp) || (THEATRE.cur && THEATRE.cur.cp) || null;
+const focusCP = () => (POOL.raid && POOL.raid.cp) || (THEATRE.cur && THEATRE.cur.cp) || null;
 const waveBars = [...document.querySelectorAll('#wave i')];
 const mini = $('#mini'), mctx = mini.getContext('2d');
 let hudT = 0;
@@ -361,7 +361,7 @@ function updateHUD(dt) {
   if (fcp) {
     FOCUS_MK.className = 'mk o' + fcp.owner + (POOL.raid && POOL.raid.cp === fcp ? ' raid' : '');
     setText(FOCUS_MK._name, fcp.name);
-    if (playing) setText(FOCUS_MK._sub, `${Math.round(PLAYER.ent.pos.distanceTo(fcp.pos))} m · ${fcp.pop || 0} people left`);
+    if (playing) setText(FOCUS_MK._sub, `${Math.round(PLAYER.ent.pos.distanceTo(fcp.pos))} m`);
   }
   // objective + capture
   const capEl = $('#capture');
@@ -369,7 +369,7 @@ function updateHUD(dt) {
     const pe = PLAYER.ent;
     /* one line, one job: the district the war is being decided at, and how many people are still in it */
     const fc = fcp, fd = fc ? Math.round(pe.pos.distanceTo(fc.pos)) : 0;
-    const hint = fc ? `${POOL.raid && POOL.raid.cp === fc ? POOL.raid.kind.toUpperCase() : fc.owner === 2 ? 'They hold' : fc.owner === 1 ? 'Hold' : 'Take'} ${fc.name} · ${fc.pop || 0} people left · ${fd} m` : 'Hold the line';
+    const hint = fc ? `${POOL.raid && POOL.raid.cp === fc ? POOL.raid.kind.toUpperCase() : fc.owner === 2 ? 'They hold' : fc.owner === 1 ? 'Hold' : 'Take'} ${fc.name} · ${fd} m` : 'Hold the line';
     let hint2 = hint; $('#hint').style.color = '';
     const mh = mountHint(pe); if (mh) hint2 = mh;
     else if (STATION.on) { hint2 = 'BATTLE STATION · repairing · recharging · double XP'; $('#hint').style.color = 'var(--green, #6dff9a)'; }
@@ -581,7 +581,7 @@ GAME.state = 'menu'; setCine(true); $('#hud').classList.remove('hidden');
 // compile every shader up front behind the boot screen, so the first frames don't freeze
 /* the loading line says what is actually happening, and the bar fills with it */
 function bootStep(text, k) { const m = $('#bootMsg'); if (m) m.textContent = text; const b = $('#boot'); const bar = b && b.querySelector('.bt-bar i'); if (bar) { bar.style.animation = 'none'; bar.style.width = Math.round(k * 100) + '%'; } }
-bootStep('Ten thousand people placed across ten districts…', 0.55);
+bootStep('Orange and Purple squads taking the field…', 0.55);
 /* Clearing the boot screen must not depend on the first frame succeeding. It used to: one exception in frame(), or a
    browser that never fires an animation frame because the tab opened in the background, and the loading screen stayed
    up for ever with nothing said. Now the screen comes down whatever happens, and anything that went wrong is shown. */

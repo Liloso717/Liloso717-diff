@@ -161,26 +161,21 @@ const TURBINES = [];
   const pts = new T.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 8; scene.add(pts); SKYOBJ.userData.lights = m;
 })();
 
-/* ---------- traffic on the roads (the idle walking civilians were removed) ---------- */
+/* ---------- abandoned cars along the roads ---------- */
 const CIV = [];
 {
   const mats = [0x5e5d59, 0x122a44, 0x4a140e, 0x15171a, 0x2f3626, 0x3c4044].map(c => { const m = CAR_M.clone(); m.color.setHex(c); m.userData.mover = true; return m; });
   for (let i = 0; i < 16; i++) {
     const g = new T.Group(), b = new T.Mesh(carGeo(CAR_TYPES[i % 3]), mats[(i * 5 + (i / 3 | 0)) % 6]); b.castShadow = b.receiveShadow = true; b.scale.setScalar(1.08); g.add(b); scene.add(g);
-    const road = ROADS[i % ROADS.length]; CIV.push({ m: g, road, t: Math.random(), dir: Math.random() < 0.5 ? 1 : -1, off: 2, sp: rand(9, 16), ph: 0, kind: 'car' });
+    const road = ROADS[i % ROADS.length]; CIV.push({ m: g, road, t: Math.random(), dir: Math.random() < 0.5 ? 1 : -1, off: 2, sp: 0, ph: 0, kind: 'car' });
   }
 }
-function updateCivilians(dt) {
+let CIV_SET = false;
+function updateCivilians() { /* nobody is driving any more: the cars stand where they were left, at the kerb */
+  if (CIV_SET) return; CIV_SET = true;
   for (const c of CIV) {
-    const R = c.road; c.t += c.dir * c.sp * dt / R.L;
-    if (c.t > 1 || c.t < 0) { c.dir *= -1; c.t = clamp(c.t, 0, 1); }
-    const uu = clamp(c.t, 0, 1), p = R.curve.getPointAt(uu, _v3), tg = R.curve.getTangentAt(uu, _v4);
-    const side = c.kind === 'car' ? (c.dir > 0 ? 2 : -2) : c.off;
-    const x = p.x - tg.z * side, z = p.z + tg.x * side;
-    c.ph += dt * c.sp * 5;
-    const y = Math.max(H(x, z), 0.3) + (c.kind === 'car' ? 0.03 : Math.abs(Math.sin(c.ph)) * 0.05);
-    c.m.position.set(x, y, z); c.m.rotation.y = Math.atan2(tg.x * c.dir, tg.z * c.dir);
-    if (c.kind === 'car' && Math.random() < 0.08) fxDust(_v1.set(x, y - 0.4, z), 1, 1.5, 2);
+    const R = c.road, uu = clamp(c.t, 0.02, 0.98), p = R.curve.getPointAt(uu, _v3), tg = R.curve.getTangentAt(uu, _v4), side = c.dir * 3.4;
+    const x = p.x - tg.z * side, z = p.z + tg.x * side; c.m.position.set(x, Math.max(H(x, z), 0.3) + 0.03, z); c.m.rotation.y = Math.atan2(tg.x * c.dir, tg.z * c.dir) + (Math.random() - 0.5) * 0.16;
   }
 }
 
@@ -201,7 +196,7 @@ const VISTAS = [
   { name: 'Above the clouds', sub: 'Moonrise over the war', pos: () => new V3(120, 760, 420), look: () => new V3(0.32, 0.4, -0.86).multiplyScalar(5000).add(new V3(120, 760, 420)), fov: 50, drift: new V3(10, 1, -6) },
   { name: 'The Tidewater Sea', sub: 'Fleets at sunset', pos: () => new V3(coastX(150) + 110, 7, 260), look: () => new V3(coastX(-200) + 60, 15, -200), fov: 55, drift: new V3(0, 0.4, -6) },
   { name: 'Downtown Core', sub: 'The city burns', pos: () => new V3(-190, MESA.top + 60, 250), look: () => new V3(CITYC.x, MESA.top + 70, CITYC.z), fov: 55, drift: new V3(8, 0, -4) },
-  { name: 'Hollow Creek village', sub: 'Civilians heading for the evac point', pos: () => VILLAGES[0].clone().add(new V3(50, H(VILLAGES[0].x + 50, VILLAGES[0].z + 40) + 9, 40)), look: () => VILLAGES[0].clone().setY(H(VILLAGES[0].x, VILLAGES[0].z) + 3), fov: 55, drift: new V3(-3, 0.3, 2) },
+  { name: 'Hollow Creek village', sub: 'Quiet, for now', pos: () => VILLAGES[0].clone().add(new V3(50, H(VILLAGES[0].x + 50, VILLAGES[0].z + 40) + 9, 40)), look: () => VILLAGES[0].clone().setY(H(VILLAGES[0].x, VILLAGES[0].z) + 3), fov: 55, drift: new V3(-3, 0.3, 2) },
 ];
 
 /* ---------- the planet seen from orbit: curved surface, cloud shell, atmosphere limb ---------- */
@@ -260,9 +255,9 @@ function breakShip(s) {
   for (const d of ORB_DEB) if (d.life < 1e8 && d.life <= 0) { d.p.copy(g.position).add(randDir(_v1).multiplyScalar(rand(5, 80))); d.v.copy(randDir(_v1)).multiplyScalar(rand(10, 45)); d.life = rand(20, 40); d.s = rand(2, 10); if (Math.random() < 0.5) continue; }
   for (let i = 0; i < 4; i++) plasmaBurst(_v1.copy(g.position).add(randDir(_v2).multiplyScalar(60)), 1.6);
   snd('big', g.position, 1.5);
-  comms(null, s.team === 1 ? 'We lost an escort cruiser in orbit! She just broke in half!' : 'Vanta cruiser destroyed in high orbit! Look at her split!', 'cmd');
+  comms(null, s.team === 1 ? 'We lost an escort cruiser in orbit! She just broke in half!' : 'Purple cruiser destroyed in high orbit! Look at her split!', 'cmd');
   ORBIT.ships.splice(ORBIT.ships.indexOf(s), 1);
-  setTimeout(() => { spawnCruiser(s.team, s.idx, true); comms(null, s.team === 1 ? 'Replacement cruiser has jumped in.' : 'Another Vanta cruiser just dropped out of hyperspace.', s.team === 1 ? 'b' : 'r'); }, rand(40, 70) * 1000);
+  setTimeout(() => { spawnCruiser(s.team, s.idx, true); comms(null, s.team === 1 ? 'Replacement cruiser has jumped in.' : 'Another Purple cruiser just dropped out of hyperspace.', s.team === 1 ? 'b' : 'r'); }, rand(40, 70) * 1000);
 }
 function updateOrbit(dt) {
   for (let si = ORBIT.ships.length - 1; si >= 0; si--) { const s = ORBIT.ships[si];

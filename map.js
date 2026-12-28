@@ -80,7 +80,7 @@ function drawMinimap(ctx) {
   for (const s of STATIONS) { const own = s.cp ? s.cp.owner : s.team; if (own !== 1) continue; const x = W2M(s.x), y = W2M(s.z); ctx.fillStyle = '#6dff9a'; ctx.fillRect(x - 0.8, y - 3, 1.6, 6); ctx.fillRect(x - 3, y - 0.8, 6, 1.6); }
   drawUnits(ctx, 170, layer); drawBuildSites(ctx, W2M);
   for (const c of CPS) drawPoint(ctx, c, W2M(c.x), W2M(c.z), 6, null);
-  for (const s of STRIKES) { ctx.strokeStyle = s.team === 1 ? '#5ccaff' : '#ff5d3d'; ctx.beginPath(); ctx.arc(W2M(s.p.x), W2M(s.p.z), 5 + Math.sin(TIME * 12) * 2, 0, 7); ctx.stroke(); }
+  for (const s of STRIKES) { ctx.strokeStyle = s.team === 1 ? '#ff9130' : '#a970ff'; ctx.beginPath(); ctx.arc(W2M(s.p.x), W2M(s.p.z), 5 + Math.sin(TIME * 12) * 2, 0, 7); ctx.stroke(); }
   drawPlayerArrow(ctx, 170, 1); drawLadder(ctx, 2, 8, 154);
   ctx.fillStyle = 'rgba(242,236,224,0.6)'; ctx.font = '700 8px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText(['GROUND', 'SKY', 'ORBIT'][layer], 166, 3);
 }

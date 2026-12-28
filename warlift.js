@@ -24,7 +24,7 @@ function wlHome(team) { const h = HQ[team], dz = team === 1 ? -70 : 70; return {
 function wlSpawn(team) {
   const h = wlHome(team), q = landNear(h.x, h.z, 30); pushOut(q, 6);
   const car = spawnTransport(WL_CAP, team, q, team === 1 ? Math.PI : 0); car.war = { phase: 'seek', t: 0, sq: null, cp: null, dest: null, stuckT: 0, revT: 0 }; car.driven = true;
-  car.name = team === 1 ? 'Hero carrier' : 'Villain carrier';
+  car.name = team === 1 ? 'Orange carrier' : 'Purple carrier';
   const d = new Soldier(team); d.squad = { m: [d], lead: null }; d.noRequeue = true; d.marine = true; /* crew: outside the line company cap, like ship crews */ d.driverDuty = true; d.spawnAt(q); addEnt(d); car.seat(d, 0);
   return car;
 }

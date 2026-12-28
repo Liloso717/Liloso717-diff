@@ -14,7 +14,7 @@
 /* Layout: full-bleed battle canvas; HUD pinned to corners in hairline brackets; menus are a left-aligned briefing column over the live battle */
 :root{
   --ink:#ece6d9; --dim:#a8a192; --mute:#6f6a60;
-  --blue:#5ccaff; --red:#ff5d3d; --amber:#ffb547; --ok:#9be37a;
+  --blue:#ff8a2a; --red:#a970ff; --amber:#ffb547; --ok:#9be37a;
   --panel:rgba(11,12,14,.58); --panel-hi:rgba(20,22,25,.82); --line:rgba(236,230,217,.18);
   --display:'Saira Extra Condensed','Arial Narrow',Impact,sans-serif;
   --body:'Saira Semi Condensed','Segoe UI',system-ui,sans-serif;
@@ -124,7 +124,7 @@ h2{font:800 clamp(40px,6vw,64px)/.9 var(--display);margin:0;text-transform:upper
 .roles .role{all:unset;cursor:pointer;display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:12px;padding:10px 12px;background:rgba(255,255,255,.04);border:1px solid var(--line);pointer-events:auto}
 .roles .role:hover{background:rgba(255,255,255,.08)}
 .roles .role:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
-.roles .role.sel{border-color:var(--blue);background:rgba(92,202,255,.12)}
+.roles .role.sel{border-color:var(--blue);background:rgba(255,145,48,.12)}
 .roles .role .ic{font:800 26px/1 var(--display);color:var(--blue);text-align:center}
 .roles .role .nm{font:700 20px/1 var(--display);letter-spacing:.06em;text-transform:uppercase}
 .roles .role .ds{font:13px/1.35 var(--body);color:var(--dim);margin-top:3px}
@@ -145,7 +145,7 @@ h2{font:800 clamp(40px,6vw,64px)/.9 var(--display);margin:0;text-transform:upper
 @media (pointer:coarse) and (max-height:430px){.tctl{font-size:10.5px;gap:2px 12px}.tctl kbd{font-size:9.5px}}
 .spawns{display:flex;gap:6px;flex-wrap:wrap}
 .spawn{all:unset;cursor:pointer;padding:8px 12px;border:1px solid var(--line);font:700 15px var(--display);letter-spacing:.1em;text-transform:uppercase;pointer-events:auto}
-.spawn.sel{border-color:var(--blue);background:rgba(92,202,255,.14)}
+.spawn.sel{border-color:var(--blue);background:rgba(255,145,48,.14)}
 .spawn:focus-visible{outline:2px solid var(--amber)}
 .stats{display:flex;gap:26px;font:13px var(--mono);color:var(--dim)} .stats b{display:block;font:800 36px/1 var(--display);color:var(--ink)}
 .note{font:12px/1.4 var(--mono);color:var(--mute)}
@@ -168,7 +168,7 @@ h2{font:800 clamp(40px,6vw,64px)/.9 var(--display);margin:0;text-transform:upper
 #markers .mk{position:absolute;transform:translate(-50%,-100%);font:800 10px/1 var(--display);letter-spacing:.03em;color:var(--ink);width:auto;min-width:30px;padding:0 8px;height:24px;display:grid;place-items:center;isolation:isolate;white-space:nowrap}
 #markers .mk::before{content:"";position:absolute;inset:0;z-index:-1;clip-path:polygon(12% 3%,88% 3%,100% 50%,88% 97%,12% 97%,0 50%);background:rgba(20,22,26,.75)}
 #markers .mk.o1,#markers .mk.o2,#markers .mk.o4,#markers .mk.o5{color:#fff}
-#markers .mk.o1::before{background:rgba(40,130,210,.88)} #markers .mk.o2::before{background:rgba(200,60,35,.88)} #markers .mk.o4::before{background:rgba(205,140,30,.88)} #markers .mk.o5::before{background:rgba(45,150,75,.88)}
+#markers .mk.o1::before{background:rgba(226,104,16,.9)} #markers .mk.o2::before{background:rgba(122,58,220,.9)} #markers .mk.o4::before{background:rgba(205,140,30,.88)} #markers .mk.o5::before{background:rgba(45,150,75,.88)}
 #markers .mk i{position:absolute;top:26px;left:50%;transform:translateX(-50%);font:800 8px var(--body);letter-spacing:.18em;font-style:normal;white-space:nowrap;text-shadow:0 1px 3px #000}
 #markers .mk small{position:absolute;top:37px;left:50%;transform:translateX(-50%);white-space:nowrap;font:11px var(--mono);color:var(--ink);opacity:.85;text-shadow:0 1px 3px #000}
 #markers .mk.obj{transform:translate(-50%,-100%) scale(1.3);filter:drop-shadow(0 0 8px var(--amber))} #markers .mk.obj small{color:var(--amber)}
@@ -375,28 +375,28 @@ body:has(.ov:not(.hidden)) #cinecap{opacity:0}
 #pool{position:fixed;bottom:calc(104px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(620px,56vw);pointer-events:none;z-index:6;font-family:inherit;text-align:center}
 #pool .pbar{position:relative;height:16px;background:rgba(18,20,24,.8);border:1px solid rgba(255,255,255,.14);overflow:hidden}
 #pool .pbar u{position:absolute;top:0;bottom:0;display:block}
-#pool .pbar u.pe{left:0;background:linear-gradient(90deg,#2c7fd0,#5ccaff)}
-#pool .pbar u.pl{right:0;background:linear-gradient(270deg,#c0392b,#ff6a4a)}
-#pool .pbar i{position:absolute;left:40%;top:-2px;bottom:-2px;width:2px;background:#fff;box-shadow:0 0 6px #fff}
+#pool .pbar u.pe{left:0;background:linear-gradient(90deg,#d85a08,#ff9a3c)}
+#pool .pbar u.pl{right:0;background:linear-gradient(270deg,#6a2ad8,#b07cff)}
+#pool .pbar i{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:#fff;box-shadow:0 0 6px #fff}
 #pool .pn{display:flex;justify-content:space-between;gap:10px;margin-top:4px;font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
-#pool .pn b{font-weight:800} #pool .pn .e{color:#5ccaff} #pool .pn .l{color:#ff6a4a} #pool .pn .mid{color:#b9c2cc;font-weight:600}
+#pool .pn b{font-weight:800} #pool .pn .e{color:#ffa655} #pool .pn .l{color:#c39bff} #pool .pn .mid{color:#b9c2cc;font-weight:600}
 #pool .pace{margin-top:3px;font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#cfd6de}
-#pool .pace.b{color:#5ccaff} #pool .pace.r{color:#ff6a4a}
+
 #pool .pcat{margin-top:4px;padding:3px 10px;display:inline-block;background:rgba(150,24,12,.78);color:#ffd9cf;font:800 11px/1 'Saira Semi Condensed',sans-serif;letter-spacing:.14em;text-transform:uppercase;animation:frontPulse 1.1s ease-in-out infinite}
 #pool .pcat.warn{background:rgba(120,70,8,.8);color:#ffe6b8}
 #pool .pfeed{position:fixed;left:16px;bottom:210px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;z-index:6}
 #pool .pc{background:rgba(10,12,16,.8);border-left:3px solid #8a949e;padding:2px 9px;font-size:11px;font-weight:700;letter-spacing:.05em}
-#pool .pc.b{border-color:#5ccaff;color:#bfe4ff} #pool .pc.r{border-color:#ff6a4a;color:#ffc4b6} #pool .pc.y{border-color:#ffb347;color:#ffe0b0}
+#pool .pc.b{border-color:#ff9130;color:#ffd9b8} #pool .pc.r{border-color:#a970ff;color:#e0ccff} #pool .pc.y{border-color:#ffb347;color:#ffe0b0}
 @media (max-width:760px){#pool{width:76vw;bottom:calc(96px + env(safe-area-inset-bottom,0px))} #pool .pfeed{bottom:150px}}
 @media (max-height:620px){#pool{bottom:calc(84px + env(safe-area-inset-bottom,0px))} #pool .pfeed{bottom:120px}}
-/* under 1180 the power bar moves to the right and wraps onto a second row, so the civilian bar sits above it */
+/* under 1180 the power bar moves to the right and wraps onto a second row, so the score bar sits above it */
 @media (max-width:1180px){#pool{bottom:calc(158px + env(safe-area-inset-bottom,0px));width:min(560px,50vw)}}
 #lev{position:fixed;right:16px;bottom:262px;width:212px;padding:7px 9px 8px;background:rgba(10,12,16,.74);border-left:3px solid #5cc8ff;color:#e8e4d8;font-family:inherit;font-weight:600;font-size:10.5px;line-height:1.35;letter-spacing:.07em;text-transform:uppercase;pointer-events:none;z-index:6;display:none;backdrop-filter:blur(3px)}#lev b,#lev span{display:block}#lev b{font-size:11px;margin-bottom:3px}
 #works{position:fixed;right:16px;bottom:192px;width:212px;padding:7px 9px 8px;background:rgba(10,12,16,.74);border-left:3px solid #ffb347;color:#e8e4d8;font-family:inherit;font-weight:600;font-size:10.5px;line-height:1.35;letter-spacing:.07em;text-transform:uppercase;pointer-events:none;z-index:6;display:none;backdrop-filter:blur(3px)}#works b{display:block;font-size:11px;margin-bottom:4px}#works i{display:block;height:4px;background:rgba(255,255,255,.12);margin-bottom:4px;overflow:hidden}#works u{display:block;height:100%;transition:width .4s ease}
 /* --- touch and short screens: keep the middle of the screen clear ---
    The centre column had seven things stacked down it: the clock, the objective, the route line, the district
-   banner, the crosshair, the mode callout, and the people bar with its pace line under it. On a phone that is the
-   whole screen. Only the crosshair, a compact people bar and anything urgent stay in the middle; the route line
+   banner, the crosshair, the mode callout, and the score bar with its pace line under it. On a phone that is the
+   whole screen. Only the crosshair, a compact the score bar and anything urgent stay in the middle; the route line
    (keyboard directions, useless on a touch screen) and the pace line go entirely. */
 @media (pointer:coarse),(max-height:500px),(max-width:640px){
  #route{display:none}
@@ -427,7 +427,7 @@ body:has(.ov:not(.hidden)) #cinecap{opacity:0}
 #touch.flying #tJump{display:none}
 #tBuild{right:calc(316px + env(safe-area-inset-right,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px));font-size:9px}
 #tDown{right:calc(196px + env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px))}
-#touch .tb.pw{width:62px;height:62px;font-size:8.5px;letter-spacing:.04em;background:rgba(14,22,34,.5);border-color:rgba(92,202,255,.45)}
+#touch .tb.pw{width:62px;height:62px;font-size:8.5px;letter-spacing:.04em;background:rgba(14,22,34,.5);border-color:rgba(255,145,48,.45)}
 #touch .tb.pw b{display:block;font:800 16px/1 var(--display);color:var(--blue);margin-bottom:2px}
 #touch .tb.pw.cd{opacity:.45} #touch .tb.pw.cd::after{content:attr(data-cd) 's';position:absolute;top:-14px;left:0;right:0;font:700 10px var(--mono);color:var(--dim)}
 #tP1{right:calc(26px + env(safe-area-inset-right,0px));bottom:calc(126px + env(safe-area-inset-bottom,0px))}
@@ -451,7 +451,7 @@ body:has(.ov:not(.hidden)) #cinecap{opacity:0}
  #tP5{right:calc(76px + env(safe-area-inset-right,0px));bottom:calc(146px + env(safe-area-inset-bottom,0px))}
 }
 /* --- minimal HUD (default; toggle in the menu or with the \ key) ---
-   Keeps only what you play by: crosshair, health, minimap, the people bar, the current hint,
+   Keeps only what you play by: crosshair, health, minimap, the score bar, the current hint,
    capture progress and urgent warnings. Chatter, feeds, stat panels and floating numbers go. */
 .hudrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:600 11px var(--body);letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}.hudrow span{margin-right:6px}
 .hudrow button{all:unset;cursor:pointer;padding:6px 11px;border:1px solid var(--line);font:700 14px var(--display);letter-spacing:.1em;color:var(--ink)}
@@ -495,11 +495,11 @@ body.mui #capture{background:none;padding:0} body.mui #capture .cbar{height:4px}
 
 <div id="boot">
   <div class="bt-mark"><b>IRON MERIDIAN</b><i class="bt-rule"></i></div>
-  <div class="bt-sub">AERIS ISLAND · 15 HEROES AGAINST 15 VILLAINS</div>
+  <div class="bt-sub">AERIS ISLAND · ORANGE AGAINST PURPLE</div>
   <div class="bt-grid">
-    <div><b>10,000</b>people on the island</div>
-    <div><b>4,000</b>carried out and the Heroes win</div>
-    <div><b>6,000</b>killed and the Villains win</div>
+    <div><b>8 x 8 x 8</b>your squads A, B and C</div>
+    <div><b>100</b>takedowns win the war</div>
+    <div><b>0</b>civilians, just squads</div>
   </div>
   <div class="bt-keys"><span><kbd>Space</kbd> fly</span><span><kbd>F / Click</kbd> the Force · pull and throw</span><span><kbd>1</kbd> tornado</span><span><kbd>2</kbd> hurricane</span><span><kbd>3</kbd> comet</span><span><kbd>4</kbd> thunder strike</span><span><kbd>5</kbd> air strike</span><span><kbd>Q</kbd> weapon wheel</span></div>
   <span id="bootMsg">Raising the island…</span><div class="bt-bar"><i></i></div>
@@ -560,9 +560,9 @@ body.mui #capture{background:none;padding:0} body.mui #capture .cbar{height:4px}
 
 <div class="ov" id="menu">
   <div class="col">
-    <div class="eyebrow">Aeris Island · Heroes vs Villains</div>
+    <div class="eyebrow">Aeris Island · Orange vs Purple</div>
     <h1>Iron<br><em>Meridian</em></h1>
-    <div class="lede-stats"><span><b>4,000</b>carried out · Heroes win</span><span><b>6,000</b>killed · Villains win</span></div>
+    <div class="lede-stats"><span><b>100</b>takedowns to win</span><span><b>A · B · C</b>your three squads</span></div>
     <div class="btns"><button class="btn" id="bDeploy">Deploy</button><button class="btn ghost" id="bWatch">Spectate battle</button></div>
     <div class="gfx" id="gfx"><span>Graphics</span><button data-q="ultra">Ultra</button><button data-q="balanced">Balanced</button><button data-q="performance">Performance</button></div>
     <div class="keys" id="keyList"></div>
@@ -593,7 +593,7 @@ body.mui #capture{background:none;padding:0} body.mui #capture .cbar{height:4px}
     systems    fun command transport bikes rides starships convoy fronts nature skyfall weather trenches
     the war    factions zones contracts theatres action war crowd encounters motorpool crew exhaust
     the fight  builders zips realmrules worksite flagship pool
-    the island microwx agri culture   (local weather cells; the farm belts read them; culture wraps shelterAt)
+    the island microwx agri culture   (local weather cells; the farm belts read them)
     the camera cinema spectate motion mobility ragdoll map
     the Hero   powers      (flight and telekinesis wrap the movement and hint functions above)
     the loop   main        (owns the frame; every update* above is called from it)
@@ -687,7 +687,6 @@ body.mui #capture{background:none;padding:0} body.mui #capture .cbar{height:4px}
 <script src="style.js"></script>
 <script src="noskyport.js"></script>
 <script src="noorbital.js"></script>
-<script src="evac.js"></script>
 <script src="squadnav.js"></script>
 <script src="juice.js"></script>
 <script src="ride.js"></script>

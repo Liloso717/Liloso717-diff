@@ -1,16 +1,14 @@
 'use strict';
 /* ===================== IRON MERIDIAN · field contracts: always three short goals worth chasing ===================== */
 // Three contracts are always open. Each is a bite-size goal that pushes you somewhere new: a district, a power you
-// are not using, the people you are meant to be saving. Finish one: an XP payout, a banner, and a fresh contract rolls
+// are not using. Finish one: an XP payout, a banner, and a fresh contract rolls
 // in. Progress survives a reload. Every contract here has to be something a Hero can actually do — no rides, no
 // starships, and no armies that are not in this war.
 const CONTRACT_POOL = [
-  { id: 'kills', txt: n => `Put down ${n} Villains`, n: [10, 18], xp: 300 },
+  { id: 'kills', txt: n => `Put down ${n} Purple soldiers`, n: [10, 18], xp: 300 },
   { id: 'blade', txt: n => `${n} energy strike kills`, n: [3, 6], xp: 420 },
-  { id: 'throw', txt: n => `Kill ${n} Villains with a thrown car`, n: [2, 4], xp: 450 },
-  { id: 'vehicle', txt: n => `Wreck ${n} Villain vehicles`, n: [2, 4], xp: 500 },
-  { id: 'evac', txt: n => `Carry ${n} people out through a gate`, n: [200, 400], xp: 520 },
-  { id: 'revive', txt: n => `Pick ${n} downed civilians back up`, n: [3, 6], xp: 420 },
+  { id: 'throw', txt: n => `Kill ${n} Purple soldiers with a thrown car`, n: [2, 4], xp: 450 },
+  { id: 'vehicle', txt: n => `Wreck ${n} Purple vehicles`, n: [2, 4], xp: 500 },
   { id: 'cap', txt: (n, c) => `Capture ${c.name}`, n: [1, 1], xp: 550, cp: true },
   { id: 'hold', txt: (n, c) => `Hold ${c.name} for ${n} s`, n: [45, 75], xp: 450, cp: true },
   { id: 'streak', txt: n => `Reach a ${n} kill streak`, n: [4, 6], xp: 500 },

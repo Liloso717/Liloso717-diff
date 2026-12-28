@@ -28,19 +28,19 @@ deckSoldier = function (L, team, edge, deck) { if (RESERVE[team] !== undefined &
 GAME.maxTickets = FIELD * 2;
 function eliminate(t) {
   ELIM[t] = true; for (const c of CPS) if (c.owner === t) { c.owner = 0; c.holder = 0; c.k = 0; }
-  banner(`${TEAM[t].name} eliminated`, t === 1 ? 'Meridian has no one left to send' : 'Their last soldier has fallen', TEAM_CSS[t]); comms('COMMAND', `${TEAM[t].name} are finished. ${t === 1 ? 'We have nothing left.' : 'One less army on this rock.'}`, 'cmd'); snd('big', null, 0.6);
+  banner(`${TEAM[t].name} eliminated`, t === 1 ? 'Orange has no one left' : 'Their last soldier has fallen', TEAM_CSS[t]); comms('COMMAND', `${TEAM[t].name} is finished. ${t === 1 ? 'We have nothing left.' : 'One less army on this rock.'}`, 'cmd'); snd('big', null, 0.6);
 }
 function endWar(winner, why) {
   WARS.over = 8;
-  banner(winner === 1 ? 'Victory · the Heroes hold Aeris' : `${TEAM[winner].name} win`, why, TEAM_CSS[winner]);
-  comms('COMMAND', winner === 1 ? `We won the war, Commander. ${why}.` : `${TEAM[winner].name} have taken it. ${why}. Regroup, a new war starts now.`, 'cmd');
+  banner(winner === 1 ? 'Victory · Orange wins the war' : `${TEAM[winner].name} win`, why, TEAM_CSS[winner]);
+  comms('COMMAND', winner === 1 ? `We won the war, Commander. ${why}.` : `Purple took it. ${why}. Regroup, a new war starts now.`, 'cmd');
   if (winner === 1) { addXP(1000); awardPoints(1000, 'War won'); } else addXP(250);
 }
 function newWar() {
   WARS.n++; WARS.t = WAR_LEN; WARS.over = 0; for (const t of ARMIES) { RESERVE[t] = t === 2 ? FIELD : 0; ELIM[t] = false; }
   for (const t of [2]) { let n = FIELD - fieldCount(t); while (n-- > 0 && warTake(t)) { const e = spawnUnit('soldier', t); if (e && e.alive) e.spawnAt(landNear(HQ[t].x, HQ[t].z, 70)); } } RESERVE[2] = 0; /* a fresh Vanta field each war, and no replacements behind it */
   const pe = PLAYER.ent; if (pe) for (const ft of CMD.teams) { ft.m = ft.m.filter(s => s.alive); while (ft.m.length < ft.size) cmdRecruit(ft, cmdSlot(ft, ft.m.length, new V3()).add(new V3(rand(-4, 4), 0, rand(-4, 4)))); }
-  banner(`War ${WARS.n} begins`, 'Every army back to full strength · survive, hold, outlast', 'var(--amber)'); comms('COMMAND', 'Fresh armies on every side. Keep our people alive and take the posts.', 'cmd');
+  banner(`War ${WARS.n} begins`, 'Orange against Purple · full squads on both sides', 'var(--amber)'); comms('COMMAND', 'Fresh squads on both sides. Orange against Purple.', 'cmd');
   for (const b of BUILDINGS) if (!b.alive && b.rubble) b.restore(); // overnight crews rebuild between wars
   newDay();
 }

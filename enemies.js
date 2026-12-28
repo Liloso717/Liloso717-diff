@@ -62,8 +62,8 @@ function updateEnemies(dt) {
     const M = x => mapXY(x, size), k = Math.min(1.6, size / 170), flash = Math.sin(TIME * 10) > 0;
     for (const e of ENTS) { if (!e.alive || e.downed || !isHostile(e.team) || !enemyKind(e)) continue; const d = Math.hypot(e.pos.x - pe.pos.x, e.pos.z - pe.pos.z); const atk = ENEMY.atk.has(e); if (d > 260 && !atk) continue;
       const x = M(e.pos.x), y = M(e.pos.z), r = (e.kind === 'soldier' ? 2.2 : 3.4) * k * (atk ? 1.5 : 1);
-      ctx.fillStyle = atk ? '#ff2a1a' : '#ff6a4a'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill(); ctx.stroke();
-      if (atk && flash) { ctx.strokeStyle = '#ff3a2a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r + 4 * k, 0, 6.283); ctx.stroke(); } }
+      ctx.fillStyle = atk ? '#d04dff' : '#a970ff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill(); ctx.stroke();
+      if (atk && flash) { ctx.strokeStyle = '#e08aff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r + 4 * k, 0, 6.283); ctx.stroke(); } }
   };
 }
 { const _uw = updateWorld; updateWorld = function (dt) { _uw(dt); updateEnemies(dt); }; }

@@ -61,7 +61,7 @@ class Lifter extends Transport {
     super(8, team, true); while (this.body.children.length) this.body.remove(this.body.children[0]);
     const D = buildDropshipModel(team); D.root.scale.setScalar(0.78); D.root.position.y = 0.1; D.flame.scale.z = 0.14; this.body.add(D.root); this.skins = D.skins; this.shut = true; /* a small dropship: everyone rides inside */
     this.seats = [new V3(0, 1.4, 4.2), new V3(1.5, 1.2, 1.0)]; for (let k = 0; k < 6; k++) this.seats.push(new V3(k % 2 ? 0.75 : -0.75, 1.1, 2.2 - (k >> 1) * 1.5 - 1.6));
-    this.len = 11; this.wid = 3.4; this.radius = 6.5; this.cull = 9; this.maxHp = this.hp = 1100; this.name = team === 1 ? 'Hero lifter' : 'Villain lifter';
+    this.len = 11; this.wid = 3.4; this.radius = 6.5; this.cull = 9; this.maxHp = this.hp = 1100; this.name = team === 1 ? 'Orange lifter' : 'Purple lifter';
     this.flyH = 0; this.vy = 0; this.lift = { phase: 'seek', t: 0, sq: null, dest: null, cp: null, look: 0 }; this.war = { phase: 'seek' };
   }
   update(dt) {
@@ -144,7 +144,7 @@ class Ferry extends Transport {
     for (const c of this.body.children.slice()) this.body.remove(c);
     for (const k in FERRY_G) { const m = new T.Mesh(FERRY_G[k], TR_MAT[team][k] || TR_MAT[team].dark); m.castShadow = k === 'paint'; this.body.add(m); }
     this.seats = [new V3(0, 1.9, -3.2), new V3(0, 1.9, 4.2)]; for (let k = 0; k < 10; k++) this.seats.push(new V3(k % 2 ? 1.1 : -1.1, 1.8, 2.2 - (k >> 1) * 1.6));
-    this.len = 15; this.wid = 4.2; this.radius = 7; this.cull = 10; this.maxHp = this.hp = 1300; this.name = team === 1 ? 'Hero gunboat' : 'Villain gunboat';
+    this.len = 15; this.wid = 4.2; this.radius = 7; this.cull = 10; this.maxHp = this.hp = 1300; this.name = team === 1 ? 'Orange gunboat' : 'Purple gunboat';
     this.fer = { i: 0, phase: 'cruise', dock: -1, t: 0 }; this.war = { phase: 'cruise' };
   }
   update(dt) {

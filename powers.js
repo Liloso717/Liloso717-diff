@@ -9,7 +9,7 @@
 const POW = { fly: false, flyCd: 0, flyT: 0, tk: null, tkCd: 0, cars: [], hintT: 0, dirty: true, drawn: 0 };
 const _pv = new V3(); /* reused: the powers never allocate in the frame */
 const TK_GRAB = 16, TK_PULL = 46, TK_SPEED = 64;
-/* ---------- the civilian cars you can pick up ---------- */
+/* ---------- the parked cars you can pick up ---------- */
 const CAR_SETS = CAR_TYPES.map(k => { const im = new T.InstancedMesh(carGeo(k), CAR_M, 72); im.count = 0; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.instanceColor = new T.InstancedBufferAttribute(new Float32Array(72 * 3), 3); scene.add(im); return im; }), CARS = CAR_SETS[0]; /* one set for each shape (cars.js) */
 const CAR_COL = [0xc4c8cc, 0x24456c, 0x86241a, 0x2a2b2e, 0xc9c0a4, 0x2f4d34, 0xa8741c, 0x5a2030];
 (function parkCars() { /* a handful of abandoned cars on the streets of every district */
@@ -154,11 +154,11 @@ function tkTick(dt) {
 }
 /* ===================== the godlike half of the kit =====================
    Q  METEOR   · the lance you already had, called down on your aim point
-   T  TORNADO  · a funnel that walks where you send it, tearing at Villains and throwing cars
+   T  TORNADO  · a funnel that walks where you send it, tearing at Purple and throwing cars
    Y  TSUNAMI  · the sea comes in: a wall of water off the nearest coast, inland and through them
    U  COMET    · one asteroid out of the sky. Ninety seconds between them, and it levels a block
    RMB in the air · the DIVE: you fold up head-first, break the sound barrier, and land on them
-   None of it touches a civilian, the Builder Guild, or your own company. A Hero cannot kill the people. */
+   None of it touches the Builder Guild or your own squads. */
 const GOD = { tor: null, comet: null, hur: null, air: null, cd: { T: 0, U: 0, H: 0, L: 0, A: 0, dive: 0 } };
 const GOD_CD = { T: 30, U: 60, H: 50, L: 5, A: 16, dive: 7 };
 /* the five on the keys, in order: [cooldown slot, name, key] — the ability bar and the touch pads read this */

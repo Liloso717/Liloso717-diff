@@ -1,7 +1,6 @@
 'use strict';
 /* ===================== IRON MERIDIAN · theatres of war: the fight moves, and every army scores ===================== */
-// Nothing rotates on a timer any more. The fight goes where the people are: pool.js picks the focus district — the
-// one with the most civilians left to save or kill — or a player calls a raid on one, and `focusOn` moves the war
+// Nothing rotates on a timer any more. pool.js picks the focus district, or a side masses on one, and `focusOn` moves the war
 // there. The district's realm (land, ocean, air, space) decides which themed warfare runs around it. Kills and
 // captures score, and fighting at the focus scores double.
 const WAR = { 1: 0, 2: 0, 4: 0, 5: 0 };

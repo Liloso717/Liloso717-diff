@@ -31,8 +31,8 @@ function tumbleStep(e, dt, size, onBoom) {
 
 /* ---------- paint shared by the speeders' kin: planes, lifters, ferries (the speeder itself is in rigs2.js) ---------- */
 const SPD_MAT = {
-  1: { paint: std(0x2f5c54, 0.45, 0.45, { map: TEX.armor.map, normalMap: TEX.armor.normal }), dark: SMAT[1].dark, brass: HMAT.bronze, glow: basic(new T.Color(3.2, 1.6, 0.6)), lamp: basic(new T.Color(3, 0.3, 0.2)), gun: SMAT[1].gun, pilot: SMAT[1].cloth, pilotH: SMAT[1].armor },
-  2: { paint: std(0x6a2a1c, 0.45, 0.45, { map: TEX.armor.map, normalMap: TEX.armor.normal }), dark: SMAT[2].dark, brass: std(0x2a2826, 0.4, 0.8, { normalMap: TEX.bronze.normal }), glow: basic(new T.Color(3.0, 0.8, 0.3)), lamp: basic(new T.Color(3, 0.3, 0.2)), gun: SMAT[2].gun, pilot: SMAT[2].cloth, pilotH: SMAT[2].armor },
+  1: { paint: std(0xb8581a, 0.45, 0.45, { map: TEX.armor.map, normalMap: TEX.armor.normal }), dark: SMAT[1].dark, brass: HMAT.bronze, glow: basic(new T.Color(3.2, 1.6, 0.6)), lamp: basic(new T.Color(3, 0.3, 0.2)), gun: SMAT[1].gun, pilot: SMAT[1].cloth, pilotH: SMAT[1].armor },
+  2: { paint: std(0x4a2790, 0.45, 0.45, { map: TEX.armor.map, normalMap: TEX.armor.normal }), dark: SMAT[2].dark, brass: std(0x2a2826, 0.4, 0.8, { normalMap: TEX.bronze.normal }), glow: basic(new T.Color(1.6, 0.6, 3.2)), lamp: basic(new T.Color(3, 0.3, 0.2)), gun: SMAT[2].gun, pilot: SMAT[2].cloth, pilotH: SMAT[2].armor },
 };
 
 /* ---------- chase routes: desert circuit around the buried wreck, and a coastal run ---------- */

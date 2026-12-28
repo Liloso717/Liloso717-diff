@@ -1,10 +1,7 @@
 'use strict';
 /* ===================== IRON MERIDIAN · jump, and riding the convoy =====================
    JUMP (the button left of BOOST, or the J key): a hero's leap, nearly 4 m straight up, carrying whatever speed you
-   have. High enough to land on the roof of an evacuation bus, a parked truck's height of wall, or a low ledge.
-   The evacuation buses now have roofs you can stand on, like the walkers: jump (or drop) onto one and it carries you
-   down the road; you can walk about up there and shoot from it. Jump or fly to get off. Riding a bus counts as
-   escorting it, so the convoy keeps rolling, your flying heroes stay with you and the company escorts on the ground. */
+   have. High enough to land on a parked truck's height of wall, or a low ledge. */
 const JUMP = { req: 0, V: 13, cd: 0, coy: 0 }; /* coy: coyote time, a short grace after stepping off an edge */
 window.addEventListener('keydown', e => { if (e.code === 'KeyJ' && !e.repeat) JUMP.req = 0.2; });
 {
@@ -20,13 +17,5 @@ window.addEventListener('keydown', e => { if (e.code === 'KeyJ' && !e.repeat) JU
       } }
     _up(dt);
     if (PLAYER.grounded) JUMP.coy = 0.14; else JUMP.coy -= dt; /* still jumpable for 0.14 s after running off a ledge */
-  };
-  /* the buses join the machines you can stand on */
-  const _uw = updateWorld;
-  updateWorld = function (dt) {
-    _uw(dt); const pe = PLAYER.ent; if (!pe || !pe.alive || typeof EVAC === 'undefined') return;
-    for (const b of EVAC.buses) { if (!b.alive || !b.g.visible) continue;
-      if (!b.obj) { b.obj = b.g; b.kind = 'bus'; RIDE.box.set(b, { top: 3.2, hx: 1.4, hz: 4.6, cx: 0, cz: 0 }); }
-      if (Math.abs(b.pos.x - pe.pos.x) < 80 && Math.abs(b.pos.z - pe.pos.z) < 80) RIDE.cand.push(b); }
   };
 }

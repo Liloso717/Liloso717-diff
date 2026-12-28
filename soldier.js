@@ -14,7 +14,7 @@ const TROOPER = { live: [], near: null, far: null, n: 0, FAR: 30 };
   const tex = (src, srgb) => { const t = new T.Texture(); t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = T.SRGBColorSpace; const im = new Image(); im.onload = () => { t.image = im; t.needsUpdate = true; }; im.src = src; return t; };
   const map = tex(D.map, true), nrm = tex(D.nrm), orm = tex(D.orm);
   /* paint: armour, helmet, shoulders. Multiplied over the photo-real wear, so dark cloth and rubber stay dark */
-  const COAT = { 1: [[0.86, 0.93, 1.02], [0.16, 0.34, 1.0], [0.2, 0.4, 1.0]], 2: [[0.62, 0.42, 0.38], [1.0, 0.13, 0.12], [0.95, 0.14, 0.12]], 4: [[0.72, 0.6, 0.42], [1.0, 0.55, 0.05], [1.0, 0.55, 0.05]], 5: [[0.55, 0.66, 0.44], [0.2, 0.8, 0.3], [0.2, 0.8, 0.3]] };
+  const COAT = { 1: [[1.0, 0.52, 0.26], [1.0, 0.25, 0.0], [1.0, 0.23, 0.0]], 2: [[0.62, 0.48, 0.95], [0.5, 0.16, 1.0], [0.48, 0.15, 1.0]], 4: [[0.72, 0.6, 0.42], [1.0, 0.55, 0.05], [1.0, 0.55, 0.05]], 5: [[0.55, 0.66, 0.44], [0.2, 0.8, 0.3], [0.2, 0.8, 0.3]] };
   const mat = new T.MeshStandardMaterial({ map, normalMap: nrm, roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 0.45, vertexColors: true }); mat.normalScale.set(1, -1);
   TROOPER.coat = COAT;
   const GEO = {};

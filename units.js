@@ -108,7 +108,7 @@ const CPS = CPDEF.map(d => {
   scene.add(g);
   return Object.assign({}, d, { pos: new V3(d.x, y, d.z), owner: d.owner, start: d.owner, prog: d.owner === 1 ? 1 : d.owner === 2 ? -1 : 0, g, flag, ring, pillar, contested: false, nb: 0, nr: 0 });
 });
-function cpColor(cp) { return { 1: [0.4, 1.0, 1.8], 2: [1.9, 0.45, 0.2], 4: [2.0, 1.25, 0.25], 5: [0.45, 1.8, 0.6] }[cp.owner] || [1.1, 1.0, 0.85]; }
+function cpColor(cp) { return { 1: [2.0, 0.85, 0.15], 2: [1.0, 0.4, 2.0], 4: [2.0, 1.25, 0.25], 5: [0.45, 1.8, 0.6] }[cp.owner] || [1.1, 1.0, 0.85]; }
 function refreshCP(cp) { const c = cpColor(cp); cp.flag.material.color.setRGB(c[0], c[1], c[2]); cp.ring.material.color.setRGB(c[0] * 0.6, c[1] * 0.6, c[2] * 0.6); cp.pillar.material.uniforms.color.value.setRGB(c[0] * 0.5, c[1] * 0.5, c[2] * 0.5); }
 CPS.forEach(refreshCP);
 // four-army capture: whichever army has the most troops on a post pushes its claim; anyone else holding it is
@@ -801,9 +801,9 @@ function buildCapital(team, fogless, scale = 1) {
   const mats = {
     hull: fogless ? std(team === 1 ? 0x59626c : 0x3b3030, 0.6, 0.4, { fog: false, emissive: team === 1 ? 0x10161c : 0x1a0c0a }) : M.hull,
     dark: fogless ? std(0x1c1d20, 0.7, 0.3, fl) : M.dark,
-    glow: basic(team === 1 ? new T.Color(1, 2.2, 3.2) : new T.Color(3.4, 1.0, 0.4), fl),
-    plume: addMat(team === 1 ? 0x2f8fff : 0xff4a1a, 0.5, fl),
-    lights: basic(team === 1 ? new T.Color(1, 2.2, 3.2) : new T.Color(3.4, 1.0, 0.4), fl),
+    glow: basic(team === 1 ? new T.Color(3.4, 1.4, 0.3) : new T.Color(1.6, 0.6, 3.4), fl),
+    plume: addMat(team === 1 ? 0xff8a2a : 0x8a3aff, 0.5, fl),
+    lights: basic(team === 1 ? new T.Color(3.4, 1.4, 0.3) : new T.Color(1.6, 0.6, 3.4), fl),
   };
   const b = bucket(), add = (g, k, x, y, z) => b.add(k, g.translate(x, y, z));
   const hg = new T.BoxGeometry(56, 20, 220, 2, 2, 12); const hp = hg.attributes.position;

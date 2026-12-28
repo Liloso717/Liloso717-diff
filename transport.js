@@ -5,7 +5,7 @@
 
 const TR_NAMES = { 1: 'Skiff', 2: 'Dart', 3: 'Rover', 4: 'Ram', 5: 'Mule', 6: 'Bison', 8: 'Hauler', 12: 'Mammoth', 16: 'Colossus', 30: 'Behemoth' };
 const TR_SPD = { 1: 1.15, 2: 1.1, 3: 1, 4: 0.95, 5: 0.9, 6: 0.86, 8: 0.8, 12: 0.72, 16: 0.66, 30: 0.56 };
-const TR_MAT = [1, 2].reduce((o, t) => (o[t] = { paint: SPD_MAT[t].paint, dark: SPD_MAT[t].dark, gun: SPD_MAT[t].gun, glass: MAT_GLASS, glow: basic(new T.Color(0.6, 1.4, 3.2)) }, o), {});
+const TR_MAT = [1, 2].reduce((o, t) => (o[t] = { paint: SPD_MAT[t].paint, dark: SPD_MAT[t].dark, gun: SPD_MAT[t].gun, glass: MAT_GLASS, glow: basic(t === 1 ? new T.Color(3.2, 1.3, 0.3) : new T.Color(1.6, 0.6, 3.2)) }, o), {});
 const TR_GEO = {};
 function transportGeo(cap) { // one cached, merged model per seat count: hull tub, cab, benches in rows, hover pads, roof gun
   if (TR_GEO[cap]) return TR_GEO[cap];
@@ -97,7 +97,7 @@ for (const [x, z, yaw] of [[-260, 250, 2.4], [255, -140, Math.PI]]) depot(30, x,
 
 /* ---------- parachutes ---------- */
 const CANOPY_G = new T.SphereGeometry(3.2, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2.6).scale(1, 0.55, 1).translate(0, 5.5, 0);
-const CANOPY_M = { 1: std(0x3a6a8a, 0.8, 0, { side: T.DoubleSide }), 2: std(0x8a3a2a, 0.8, 0, { side: T.DoubleSide }) };
+const CANOPY_M = { 1: std(0xd06a1c, 0.8, 0, { side: T.DoubleSide }), 2: std(0x5a30a8, 0.8, 0, { side: T.DoubleSide }) };
 function showCanopy(s, on) { if (!s.canopy && on) { s.canopy = new T.Mesh(CANOPY_G, CANOPY_M[s.team] || CANOPY_M[1]); s.obj.add(s.canopy); } if (s.canopy) s.canopy.visible = on; }
 const CANOPY_FX = []; // landed canopies collapse onto the ground behind the trooper
 function paraLand(s) {
@@ -111,7 +111,7 @@ function updateCanopies(dt) { for (let i = CANOPY_FX.length - 1; i >= 0; i--) { 
 const PLANES = [];
 class Plane {
   constructor(team, from, target, cargo) {
-    this.kind = 'plane'; this.team = team; this.alive = true; this.hideRiders = true; this.name = team === 1 ? 'Condor lifter' : 'Vanta hauler'; this.camD = 40; this.camUp = 10;
+    this.kind = 'plane'; this.team = team; this.alive = true; this.hideRiders = true; this.name = team === 1 ? 'Condor lifter' : 'Purple hauler'; this.camD = 40; this.camUp = 10;
     this.pos = from.clone(); this.target = target.clone(); this.dir = new V3(target.x - from.x, 0, target.z - from.z).normalize(); this.yaw = Math.atan2(this.dir.x, this.dir.z);
     this.speed = 115; this.riders = []; this.cargo = cargo || 0; this.jumped = false;
     this.obj = new T.Group(); const D = buildDropshipModel(team); D.flame.scale.z = 0.3; D.root.scale.setScalar(2); this.obj.add(D.root); /* the dropship, twice the size */

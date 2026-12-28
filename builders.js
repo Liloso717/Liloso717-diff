@@ -157,7 +157,6 @@ explodeDamage = function (p, radius, dmg, src, team, skip) {
   }
   for (const w of BLD.W) if (w && (w.state === 'walk' || w.state === 'work' || w.state === 'huddle' || w.state === 'leave') && Math.hypot(w.pos.x - p.x, w.pos.z - p.z) < radius + 0.8 && Math.abs(w.pos.y + 1 - p.y) < radius + 2) {
     w.state = 'dead'; w.t = 0; fxSparks(_v3.set(w.pos.x, w.pos.y + 1.4, w.pos.z), 24, [3, 2.2, 0.6], 14); spawnDebris(w.pos, 3, 5, 0.25);
-    if (typeof POOL !== 'undefined') { POOL.lost += 10; if (typeof poolChip === 'function') poolChip('−10 Guild crew killed', 'r'); } /* the Guild are people too */
   }
 };
 /* ---------- the near-site hint ---------- */

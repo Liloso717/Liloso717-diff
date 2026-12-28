@@ -11,7 +11,7 @@ function tankParts() {
   const mk = ix => { const g = new T.BufferGeometry(); g.setAttribute('position', pa); g.setAttribute('normal', na); g.setAttribute('uv', ua); g.setIndex(new T.BufferAttribute(raw(ix, Uint16Array), 1)); g.boundingSphere = new T.Sphere(new V3(0, 2, 0.6), 7.4); return g; };
   TANKM.hull = mk(D.h); TANKM.tur = mk(D.t);
   const tex = (src, srgb) => { const t = new T.Texture(); t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = T.SRGBColorSpace; const im = new Image(); im.onload = () => { t.image = im; t.needsUpdate = true; }; im.src = src; return t; };
-  const map = tex(D.map, true), nrm = tex(D.nrm), orm = tex(D.orm), paint = { 1: [0.62, 0.86, 1.12], 2: [1.12, 0.6, 0.48], 4: [1.15, 0.95, 0.6], 5: [0.8, 1.05, 0.62], x: [0.13, 0.115, 0.105] };
+  const map = tex(D.map, true), nrm = tex(D.nrm), orm = tex(D.orm), paint = { 1: [1.6, 0.6, 0.2], 2: [0.72, 0.5, 1.25], 4: [1.15, 0.95, 0.6], 5: [0.8, 1.05, 0.62], x: [0.13, 0.115, 0.105] };
   for (const k in paint) { const m = new T.MeshStandardMaterial({ map, normalMap: nrm, roughnessMap: orm, metalnessMap: orm, roughness: k === 'x' ? 1.6 : 1.1, metalness: k === 'x' ? 0.2 : 0.3 }); m.color.setRGB(...paint[k]); m.normalScale.set(1, -1); TANKM.mats[k] = m; }
   TANKM.ring = xf(new T.CylinderGeometry(1.5, 1.6, 0.2, 26, 1, true), [0, 2.56, 0]); TANKM.ringM = std(0x16181a, 0.7, 0.5);
   TANKM.lamp = mergeGeos([-1, 1].map(s => xf(rbox(0.3, 0.09, 0.06, 0.02, 1), [s * 2.05, 1.95, 4.16]))); TANKM.eye = xf(rbox(0.5, 0.07, 0.05, 0.015, 1), [0.62, 3.33, 1.12], [-0.5, 0.3, 0]);

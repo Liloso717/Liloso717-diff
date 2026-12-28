@@ -1,10 +1,10 @@
 'use strict';
 /* ===================== IRON MERIDIAN · four armies, told apart by helmet colour and banners ===================== */
-// The Heroes (blue, yours) and the Villains (crimson). Fifteen a side on the field.
+// Orange (yours) and Purple. Fifteen a side on the field.
 // Every army fights every other army it meets, and all of them push for the command posts.
 // Each trooper wears a painted helmet shell in army colours.
 const ARMY_LOOK = {
-  1: { helm: 0x0a2c9c }, 2: { helm: 0xb80f18 },
+  1: { helm: 0xd63a00 }, 2: { helm: 0x5a18c8 },
   4: { helm: 0xe08a00, armor: 0x7c6a4c, cloth: 0x3b3326, accent: 0x9a7a4a, glow: [3.2, 2.0, 0.4] },
   5: { helm: 0x1f9a3a, armor: 0x5b6a49, cloth: 0x2a3324, accent: 0xb4c29a, glow: [0.6, 3.0, 1.0] },
 };
@@ -78,7 +78,7 @@ function champSpawn(team, name, at) {
   for (let i = 0; i < 4; i++) { const s = spawnUnit('soldier', team); if (s && s.alive) { s.spawnAt(new V3(p.x + rand(-9, 9), 0, p.z + rand(-9, 9))); s.name = `${name}'s ${team === 1 ? 'company' : 'crew'}`; ret.push(s); } }
   CHAMP.spawning = false;
   const C = { ent: c, ret, name, team }; CHAMP.live.push(C);
-  if (TIME - CHAMP.sayT > 6) { CHAMP.sayT = TIME; comms(team === 1 ? 'Hero net' : null, team === 1 ? `${name} is on the ground with you.` : `${name} is here, and not alone.`, team === 1 ? 'b' : 'cmd'); }
+  if (TIME - CHAMP.sayT > 6) { CHAMP.sayT = TIME; comms(team === 1 ? 'Orange net' : null, team === 1 ? `${name} is on the ground with you.` : `${name} is here, and not alone.`, team === 1 ? 'b' : 'cmd'); }
   return C;
 }
 function updateChampions(dt) {
@@ -88,13 +88,11 @@ function updateChampions(dt) {
     C.ret = C.ret.filter(s => s.alive && !s.remove);
     if (!C.ent.alive || C.ent.remove) {
       CHAMP.live.splice(i, 1);
-      comms(C.team === 1 ? 'Hero net' : null, C.team === 1 ? `${C.name} is down. We are one short.` : `${C.name} is finished.`, C.team === 1 ? 'cmd' : 'b');
+      comms(C.team === 1 ? 'Orange net' : null, C.team === 1 ? `${C.name} is down. We are one short.` : `${C.name} is finished.`, C.team === 1 ? 'cmd' : 'b');
       if (C.team === 2) { /* the district he was bleeding gets its breath back */
         const near = CPS.reduce((b, q) => Math.hypot(q.x - C.ent.pos.x, q.z - C.ent.pos.z) < Math.hypot(b.x - C.ent.pos.x, b.z - C.ent.pos.z) ? q : b, CPS[0]);
         if (near && Math.hypot(near.x - C.ent.pos.x, near.z - C.ent.pos.z) < 160) {
-          near.safeT = TIME + 45;
-          banner(`${C.name} is down`, `${near.name} stops bleeding for forty-five seconds`, 'var(--blue)');
-          if (typeof poolChip === 'function') poolChip(`${near.name} · safe for 45 s`, 'b');
+          banner(`${C.name} is down`, `Purple lost a champion at ${near.name}`, 'var(--blue)');
         }
         awardPoints(400, `${C.name} killed`); addXP(300);
       }
@@ -116,10 +114,10 @@ function updateChampions(dt) {
   }
   /* the rest of the roster, fighting their own districts */
   if ((CHAMP.news -= 1) <= 0) {
-    CHAMP.news = 5; const other = CPS.filter(c => c !== cp && c.pop > 0);
+    CHAMP.news = 5; const other = CPS.filter(c => c !== cp);
     if (other.length && Math.random() < 0.6) {
       const c = pick(other), hero = pick(CHAMP.heroes), vil = pick(CHAMP.villains);
-      comms('Hero net', Math.random() < 0.5 ? `${hero} is holding ${c.name} · ${c.pop} still in there.` : `${vil} is working ${c.name} over. ${hero} is on the way.`, 'b');
+      comms('Orange net', Math.random() < 0.5 ? `${hero} is holding ${c.name}.` : `${vil} is pushing ${c.name}. ${hero} is on the way.`, 'b');
     }
   }
 }

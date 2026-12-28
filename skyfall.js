@@ -47,9 +47,9 @@ function updateComet(dt) {
 const ROCK_G = (() => { const g = new T.DodecahedronGeometry(1, 1); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.75 + vnoise(p.getX(i) * 3 + 5, p.getY(i) * 3 + p.getZ(i) * 2) * 0.5; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } g.computeVertexNormals(); return g; })();
 const ROCK_M = std(0x4a423a, 0.95, 0.05, { normalMap: TEX.armor.normal, fog: false }), HOT_M = std(0x3a2a20, 0.9, 0.05, { emissive: 0xff5a1a, emissiveIntensity: 0.9 });
 function spaceTargets() {
-  const L = []; for (const s of ORBIT.ships) if (!s.dying) L.push({ p: s.g.position, r: 110 * s.sc, ship: s, name: `a ${s.team === 1 ? 'Meridian' : 'Vanta'} cruiser` });
-  for (const R of ORBITAL_RINGS) for (const d of R.plats) L.push({ p: new V3(d.x, d.y, d.z), r: d.r + 6, deck: d, name: `the ${R.team === 1 ? 'Meridian' : 'Vanta'} orbital ring` });
-  for (const t of [1, 2]) L.push({ p: DREADS[t].position, r: 260, dread: t, name: `the ${t === 1 ? 'Meridian' : 'Vanta'} dreadnought` });
+  const L = []; for (const s of ORBIT.ships) if (!s.dying) L.push({ p: s.g.position, r: 110 * s.sc, ship: s, name: `a ${s.team === 1 ? 'Orange' : 'Purple'} cruiser` });
+  for (const R of ORBITAL_RINGS) for (const d of R.plats) L.push({ p: new V3(d.x, d.y, d.z), r: d.r + 6, deck: d, name: `the ${R.team === 1 ? 'Orange' : 'Purple'} orbital ring` });
+  for (const t of [1, 2]) L.push({ p: DREADS[t].position, r: 260, dread: t, name: `the ${t === 1 ? 'Orange' : 'Purple'} dreadnought` });
   return L;
 }
 function launchAsteroid(tgt) {

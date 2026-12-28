@@ -2,8 +2,8 @@
 /* ===================== IRON MERIDIAN · Shiftframe: transforming robot / hover vehicle ===================== */
 /* Weak points by design: overheats if it lingers or flies too long, thinner armour in vehicle mode. Vehicle mode can fly (jet thrusters, up to 160 m). */
 const SF_MAT = {
-  1: { plate: std(0xb9c2c8, 0.38, 0.6, { map: TEX.armor.map, normalMap: TEX.armor.normal }), trim: std(0x2f6fae, 0.4, 0.5, { map: TEX.armor.map, normalMap: TEX.armor.normal }), dark: SMAT[1].dark, glow: basic(new T.Color(0.6, 2.2, 3.4)), core: basic(new T.Color(1, 3, 4)) },
-  2: { plate: std(0x3a3434, 0.38, 0.6, { map: TEX.armor.map, normalMap: TEX.armor.normal }), trim: std(0xa8341f, 0.4, 0.5, { map: TEX.armor.map, normalMap: TEX.armor.normal }), dark: SMAT[2].dark, glow: basic(new T.Color(3.4, 1.0, 0.3)), core: basic(new T.Color(4, 1.5, 0.4)) },
+  1: { plate: std(0xb9c2c8, 0.38, 0.6, { map: TEX.armor.map, normalMap: TEX.armor.normal }), trim: std(0xe0660c, 0.4, 0.5, { map: TEX.armor.map, normalMap: TEX.armor.normal }), dark: SMAT[1].dark, glow: basic(new T.Color(3.2, 1.3, 0.2)), core: basic(new T.Color(4, 1.8, 0.4)) },
+  2: { plate: std(0x3a3434, 0.38, 0.6, { map: TEX.armor.map, normalMap: TEX.armor.normal }), trim: std(0x6a28d0, 0.4, 0.5, { map: TEX.armor.map, normalMap: TEX.armor.normal }), dark: SMAT[2].dark, glow: basic(new T.Color(1.7, 0.6, 3.4)), core: basic(new T.Color(2.2, 1, 4)) },
 };
 class Shiftframe extends Ent {
   constructor(team) {
@@ -37,7 +37,7 @@ class Shiftframe extends Ent {
       this.arms.push({ ua, fa });
     }
     for (const sx of [-1, 1]) part(root, { p: [sx * 0.9, 4.8, -0.85], r: [0.1, 0, sx * 0.25] }, { p: [sx * 1.75, 1.35, -0.7], r: [0, 0, sx * Math.PI / 2] }, b => { b.add('trim', xf(rbox(0.12, 2.0, 1.0, 0.05, 1), [0, 0.9, 0])); b.add('glow', xf(rbox(0.06, 1.6, 0.06, 0.02, 1), [sx * 0.07, 0.9, 0.45])); });
-    const thr = []; for (const [x, z] of [[-1.2, 1.6], [1.2, 1.6], [-1.2, -1.9], [1.2, -1.9]]) { const g = new T.Mesh(new T.CircleGeometry(0.6, 16).rotateX(Math.PI / 2), addMat(team === 1 ? 0x5ab8ff : 0xff6a30, 0.0)); g.position.set(x, 0.35, z); root.add(g); thr.push(g); }
+    const thr = []; for (const [x, z] of [[-1.2, 1.6], [1.2, 1.6], [-1.2, -1.9], [1.2, -1.9]]) { const g = new T.Mesh(new T.CircleGeometry(0.6, 16).rotateX(Math.PI / 2), addMat(team === 1 ? 0xff9a40 : 0xa050ff, 0.0)); g.position.set(x, 0.35, z); root.add(g); thr.push(g); }
     this.thr = thr; this.mode = 'robot'; this.tt = 0; this.yaw = 0; this.speed = 0; this.alt = 0; this.vy = 0; this.phase = 0; this.heat = 0; this.anchor = new V3(); this.anchorT = 0; this.cool = 0; this.gun = 0; this.think = 0; this.goal = new V3(); this.goalT = 0; this.aimYaw = 0; this.aimPitch = 0; this.wantMode = 'robot';
     this.applyPose(0);
   }

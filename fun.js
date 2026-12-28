@@ -94,7 +94,7 @@ function updateAssault() {
   ASSAULT.next = GAME.clock + 300; const w = spawnUnit('walker', 2); if (!w) return;
   w.noRespawn = true; w.bounty = 1500; w.maxHp = w.hp = 4800; w.name = BOSS[ASSAULT.n++ % BOSS.length];
   banner(`Assault walker · ${w.name}`, 'Bounty 1500 · rockets and the orbital lance crack its armour', 'var(--red)');
-  comms(null, `Heavy walker ${w.name} is breaking out of the Vanta lines. Bounty on that machine!`, 'cmd'); snd('stomp', null, 0.6);
+  comms(null, `Heavy walker ${w.name} is breaking out of the Purple lines. Bounty on that machine!`, 'cmd'); snd('stomp', null, 0.6);
 }
 
 /* ---------- capture ticks (player stands on a post) ---------- */

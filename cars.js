@@ -1,5 +1,5 @@
 'use strict';
-/* ===================== IRON MERIDIAN · civilian cars =====================
+/* ===================== IRON MERIDIAN · street cars =====================
    Three real car shapes (saloon, estate, pickup) drawn from their side profile: arches cut round the wheels, a glasshouse
    with pillars, lamps, grille, bumpers, mirrors. One mesh each, vertex-coloured: white parts take the paint colour. Used
    by the parked cars you can throw (powers.js) and the traffic (world.js). */

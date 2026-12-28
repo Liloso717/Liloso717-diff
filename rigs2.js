@@ -2,7 +2,7 @@
 /* ===================== IRON MERIDIAN · gunship, dropship, speeder, walker, destroyer =====================
    Five modelled machines (vehdata2.js), each unpacked the first time one is needed. What moves is a separate piece: the
    gunship's two lift fans, the walker's hips, knees and feet, the destroyer's turrets (put together in navy.js). */
-const RIG2 = {}, RIG_TINT = { 1: [0.78, 1.0, 1.24], 2: [0.74, 0.35, 0.3], 4: [1.12, 0.92, 0.6], 5: [0.86, 1.18, 0.68], x: [0.15, 0.135, 0.125] };
+const RIG2 = {}, RIG_TINT = { 1: [1.35, 0.46, 0.12], 2: [0.55, 0.36, 0.95], 4: [1.12, 0.92, 0.6], 5: [0.86, 1.18, 0.68], x: [0.15, 0.135, 0.125] };
 function rig2(k, keys, r, tint) { let R = RIG2[k]; if (R) return R; const D = VEH_DATA[k]; R = RIG2[k] = { g: rigLoad(D, keys, r), mats: {} }; rigMats(D, { ...RIG_TINT, ...tint }, R.mats, T.FrontSide); for (const q in R.mats) if (q !== 'x') { R.mats[q].metalness = 0.14; R.mats[q].roughness = 1.25; } VEH_DATA[k] = null; return R; }
 function rigBurn(skins, k) { const x = RIG2[k] && RIG2[k].mats.x; if (x && skins) for (const m of skins) m.material = x; }
 const rigPart = g => g.index ? g.toNonIndexed() : g;
@@ -41,7 +41,7 @@ const SPD_S = 6.9;
 function buildSpeederModel(team) {
   const R = rig2('spd', ['h'], 0.65); if (!R.post) { R.post = rigPart(new T.CylinderGeometry(0.008, 0.013, 0.06, 8).translate(0, 0.262, -0.29)); R.burn = mergeGeos([-1, 1].map(s => rigPart(new T.CircleGeometry(0.026, 14).rotateY(Math.PI).scale(0.8, 1.5, 1).translate(s * 0.326, 0.165, -0.492)))); R.fl = new T.ConeGeometry(0.17, 3, 12, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -1.5).scale(0.9, 1.6, 1); }
   const root = new T.Group(), body = new T.Group(), hull = new T.Group(); root.add(body); body.add(hull); hull.position.y = -0.8; hull.scale.setScalar(SPD_S); const M = MAT[team] || MAT[1], skins = [rigMesh(R.g.h, R.mats[team] || R.mats[1], hull), rigMesh(R.post, R.mats[team] || R.mats[1], hull)]; hull.add(new T.Mesh(R.burn, M.glow));
-  const flames = [-1, 1].map(s => { const f = new T.Mesh(R.fl, addMat(team === 1 ? 0xff9a40 : 0xff6020, 0.75)); f.position.set(s * 0.326 * SPD_S, 0.165 * SPD_S - 0.8, -0.49 * SPD_S); body.add(f); return f; });
+  const flames = [-1, 1].map(s => { const f = new T.Mesh(R.fl, addMat(team === 1 ? 0xff9a40 : 0xa050ff, 0.75)); f.position.set(s * 0.326 * SPD_S, 0.165 * SPD_S - 0.8, -0.49 * SPD_S); body.add(f); return f; });
   const p = buildTrooperModel(team, false); p.root.position.set(0.072 * SPD_S, -0.27, -0.135 * SPD_S); p.body.position.y = -0.55; for (const [i, z] of [[0, 0.16], [1, -0.16]]) { p.legs[i].th.rotation.set(-1.35, 0, z); p.legs[i].sh.rotation.x = 1.1; } body.add(p.root);
   return { root, body, flames, skins };
 }
@@ -61,7 +61,7 @@ function buildWalkerModel(team) {
 
 /* ---------- destroyer: the pieces navy.js puts together ---------- */
 function shipParts() {
-  const R = rig2('ship', ['h', 't'], 0.6, { 1: [0.92, 1.02, 1.14], 2: [1.0, 0.76, 0.7], 4: [1.12, 1.02, 0.84], 5: [0.92, 1.06, 0.86] }); if (!R.S) { R.S = 90; R.oy = -4.7;
+  const R = rig2('ship', ['h', 't'], 0.6, { 1: [1.25, 0.74, 0.46], 2: [0.8, 0.68, 1.12], 4: [1.12, 1.02, 0.84], 5: [0.92, 1.06, 0.86] }); if (!R.S) { R.S = 90; R.oy = -4.7;
     R.pad = new T.PlaneGeometry(11, 11).rotateX(-Math.PI / 2); R.padM = new T.MeshStandardMaterial({ map: helideckTex, roughness: 0.8 }); R.num = new T.PlaneGeometry(5, 1.9); R.base = new T.CylinderGeometry(3, 3.3, 1.1, 20); R.bulb = new T.SphereGeometry(0.24, 8, 6); R.staff = new T.CylinderGeometry(0.07, 0.07, 5, 6); R.red = basic(new T.Color(4, 0.2, 0.15)); R.green = basic(new T.Color(0.2, 4, 0.6)); R.white = basic(new T.Color(4, 4, 3.6));
     R.man = mergeGeos([xf(rbox(0.5, 0.9, 0.35, 0.12, 1), [0, 1.15, 0]), xf(new T.CylinderGeometry(0.1, 0.1, 0.7, 6), [0.12, 0.35, 0]), xf(new T.CylinderGeometry(0.1, 0.1, 0.7, 6), [-0.12, 0.35, 0])]); R.head = new T.SphereGeometry(0.17, 10, 8).translate(0, 1.8, 0); }
   return R;

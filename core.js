@@ -18,10 +18,10 @@ const randDir = (out) => { const u = Math.random() * 2 - 1, a = Math.random() * 
 let TIME = 0;
 const GAME = { state: 'menu', tickets: { 1: 600, 2: 600 }, maxTickets: 600, clock: 0 }; /* tickets = each army's strength, field + reserve (war.js) */
 const TEAM = {
-  1: { name: 'The Heroes', short: 'Heroes', css: 'b', hex: 0x5ccaff, laser: [0.45, 0.95, 2.4], tracer: [1.4, 1.6, 2.2] },
+  1: { name: 'Orange', short: 'Orange', css: 'b', hex: 0xff7a1a, laser: [2.8, 1.05, 0.12], tracer: [2.6, 1.3, 0.3] },
   0: { name: 'Wild', short: 'Wild', css: '', hex: 0xd8c49a, laser: [2, 2, 2], tracer: [2, 2, 2] },
   3: { name: 'The Titan', short: 'Titan', css: 'r', hex: 0x38d8ff, laser: [0.8, 3, 4], tracer: [1, 2, 3] },
-  2: { name: 'The Villains', short: 'Villains', css: 'r', hex: 0xff5d3d, laser: [2.6, 0.45, 0.18], tracer: [2.2, 1.1, 0.35] },
+  2: { name: 'Purple', short: 'Purple', css: 'r', hex: 0x9a4dff, laser: [1.3, 0.4, 2.9], tracer: [1.5, 0.7, 2.7] },
   4: { name: 'Ashen Pact', short: 'Ashen', css: 'a', hex: 0xffb02e, laser: [2.6, 1.7, 0.3], tracer: [2.4, 1.8, 0.6] },
   5: { name: 'Verdant Host', short: 'Verdant', css: 'g', hex: 0x5fe08a, laser: [0.5, 2.6, 0.9], tracer: [0.9, 2.3, 1.1] },
 };
@@ -83,10 +83,10 @@ const CPDEF = [
   { id: 'orbital', tag: 'ORBIT', name: 'Orbital Array', realm: 'land', x: 240, z: -340, owner: 2 },
 ];
 const DIST = id => CPDEF.find(c => c.id === id); /* districts by name, never by position in the list */
-const HQ = { 1: { x: -70, z: 385, name: 'Hero Muster' }, 2: { x: 140, z: -425, name: 'Villain Lair' } };
-const ARMIES = [1, 2]; // two sides: fifteen Heroes against fifteen Villains, fighting over the people of Aeris Island
+const HQ = { 1: { x: -70, z: 385, name: 'Orange Base' }, 2: { x: 140, z: -425, name: 'Purple Base' } };
+const ARMIES = [1, 2]; // two sides: Orange squads against Purple squads
 const isHostile = t => t === 2 || t === 4 || t === 5; // hostile to the Commander
-const TEAM_CSS = { 0: '#e8d9a0', 1: '#5ccaff', 2: '#ff5d3d', 3: '#b47cff', 4: '#ffb02e', 5: '#5fe08a' }; // HQs 0.8 km apart, either end of the island
+const TEAM_CSS = { 0: '#e8d9a0', 1: '#ff8420', 2: '#a970ff', 3: '#38d8ff', 4: '#ffb02e', 5: '#5fe08a' }; // HQs 0.8 km apart, either end of the island
 /* AERIS ISLAND: about 1.17 km square of map with sea all round it. The island is a lobed disc about a kilometre
    across: the volcano's shoulder pushes out to the north-west, a bay bites into the south-west (the archipelago and
    the naval blockade), and a harbour opens to the south-east (the port). North is -z. */
@@ -308,8 +308,8 @@ const std = (c, r = 0.7, m = 0.25, o = {}) => new T.MeshStandardMaterial(Object.
 const basic = (c, o = {}) => new T.MeshBasicMaterial(Object.assign({ color: c }, o));
 const addMat = (c, op = 1, o = {}) => new T.MeshBasicMaterial(Object.assign({ color: c, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false }, o));
 const MAT = {
-  1: { armor: std(0x7a8794, 0.5, 0.4), dark: std(0x262c34, 0.65, 0.35), cloth: std(0x343a3f, 0.95, 0), trim: std(0xc9ccce, 0.45, 0.5), glow: basic(new T.Color(0.5, 1.6, 2.6)), add: addMat(0x3fb6ff, 0.85), hull: std(0x6c7680, 0.55, 0.45, { map: facadeTex, emissiveMap: facadeLit, emissive: 0xffffff, emissiveIntensity: 0.9 }) },
-  2: { armor: std(0x5b2622, 0.5, 0.4), dark: std(0x1f1918, 0.65, 0.35), cloth: std(0x2b211f, 0.95, 0), trim: std(0x8f3c2a, 0.45, 0.5), glow: basic(new T.Color(2.8, 0.9, 0.3)), add: addMat(0xff5a2a, 0.85), hull: std(0x3d3433, 0.55, 0.45, { map: facadeTex, emissiveMap: facadeLit, emissive: 0xff8a6a, emissiveIntensity: 0.9 }) },
+  1: { armor: std(0xa8501e, 0.5, 0.4), dark: std(0x262c34, 0.65, 0.35), cloth: std(0x343a3f, 0.95, 0), trim: std(0xc9ccce, 0.45, 0.5), glow: basic(new T.Color(2.8, 1.1, 0.2)), add: addMat(0xff9a3a, 0.85), hull: std(0x6c7680, 0.55, 0.45, { map: facadeTex, emissiveMap: facadeLit, emissive: 0xffffff, emissiveIntensity: 0.9 }) },
+  2: { armor: std(0x4a2f78, 0.5, 0.4), dark: std(0x1f1918, 0.65, 0.35), cloth: std(0x2b211f, 0.95, 0), trim: std(0x6a34c0, 0.45, 0.5), glow: basic(new T.Color(1.5, 0.5, 3.0)), add: addMat(0x9a4dff, 0.85), hull: std(0x3d3433, 0.55, 0.45, { map: facadeTex, emissiveMap: facadeLit, emissive: 0xb48aff, emissiveIntensity: 0.9 }) },
 };
 const MAT_GUN = std(0x16171a, 0.5, 0.6), MAT_GLASS = std(0x0b1016, 0.15, 0.9), MAT_CONC = std(0x56585a, 0.9, 0.05), MAT_RUST = std(0x5a4232, 0.85, 0.3);
 
@@ -971,7 +971,7 @@ function pushOut(p, r) {
   const stack = new T.Group(); stack.add(new T.Mesh(new T.CylinderGeometry(3, 4.5, 60, 12).translate(0, 30, 0), MAT_RUST));
   BUILDINGS.push(new Building(DIST('ash').x + 45, DIST('ash').z + 30, 9, 9, 60, { mesh: stack, name: 'The smelter stack', mode: 'topple', hp: 4000 }));
   // HQ hangars
-  for (const t of ARMIES) { const h = HQ[t], back = h.z > 0 ? 40 : -40, col = { 1: 0x56606a, 2: 0x4a3431, 4: 0x5a4a2a, 5: 0x2f4a34 }[t]; for (const off of [-50, 50]) BUILDINGS.push(new Building(h.x + off, h.z + back, 30, 22, 14, { mat: std(col, 0.7, 0.4), hp: 1e6 })); }
+  for (const t of ARMIES) { const h = HQ[t], back = h.z > 0 ? 40 : -40, col = { 1: 0x7a4a26, 2: 0x42305e, 4: 0x5a4a2a, 5: 0x2f4a34 }[t]; for (const off of [-50, 50]) BUILDINGS.push(new Building(h.x + off, h.z + back, 30, 22, 14, { mat: std(col, 0.7, 0.4), hp: 1e6 })); }
 })();
 
 /* ---------------- props: rocks, trees, tank traps, sandbag walls ---------------- */

@@ -13,8 +13,8 @@ const rigLoad = (D, keys, r) => { const q = rigRaw(D.p, Int16Array), P = new Flo
 const rigMats = (D, paint, out, side) => { const map = rigTex(D.map, true), nrm = rigTex(D.nrm), orm = rigTex(D.orm); for (const k in paint) { const m = new T.MeshStandardMaterial({ map, normalMap: nrm, roughnessMap: orm, metalnessMap: orm, roughness: k === 'x' ? 1.6 : 1.1, metalness: k === 'x' ? 0.2 : 0.3, side }); m.color.setRGB(...paint[k]); m.normalScale.set(1, -1); m.userData.mover = true; out[k] = m; } };
 function rigParts() {
   if (RIG.ready) return; RIG.ready = true;
-  const R = RIG.truck = rigLoad(VEH_DATA.truck, ['h', 'a', 'b', 'c'], 0.66); rigMats(VEH_DATA.truck, { 1: [0.78, 1.0, 1.2], 2: [1.3, 0.78, 0.62], 4: [1.35, 1.12, 0.72], 5: [0.95, 1.2, 0.72], x: [0.16, 0.14, 0.13] }, RIG.tm, T.DoubleSide);
-  RIG.jet = rigLoad(VEH_DATA.jet, ['h'], 0.75); rigMats(VEH_DATA.jet, { 1: [0.85, 1.0, 1.18], 2: [1.3, 0.8, 0.7], 4: [1.3, 1.08, 0.74], 5: [0.8, 1.05, 0.66], x: [0.15, 0.135, 0.13] }, RIG.jm, T.FrontSide);
+  const R = RIG.truck = rigLoad(VEH_DATA.truck, ['h', 'a', 'b', 'c'], 0.66); rigMats(VEH_DATA.truck, { 1: [1.9, 0.68, 0.2], 2: [0.86, 0.6, 1.45], 4: [1.35, 1.12, 0.72], 5: [0.95, 1.2, 0.72], x: [0.16, 0.14, 0.13] }, RIG.tm, T.DoubleSide);
+  RIG.jet = rigLoad(VEH_DATA.jet, ['h'], 0.75); rigMats(VEH_DATA.jet, { 1: [1.55, 0.66, 0.26], 2: [0.88, 0.66, 1.4], 4: [1.3, 1.08, 0.74], 5: [0.8, 1.05, 0.66], x: [0.15, 0.135, 0.13] }, RIG.jm, T.FrontSide);
   /* the bed, fitted out: floor, inner walls, a rail round the top, two benches, three hoops and a bulkhead behind the cab */
   const p = g => g.index ? g.toNonIndexed() : g, box = (w, h, d, x, y, z, k) => [p(xf(new T.BoxGeometry(w, h, d), [x, y, z])), k], bed = [box(0.272, 0.008, 0.55, 0, 0.152, -0.195, 0.2), box(0.272, 0.16, 0.006, 0, 0.234, 0.082, 0.3), box(0.272, 0.16, 0.006, 0, 0.234, -0.468, 0.3)];
   for (const s of [-1, 1]) { bed.push(box(0.005, 0.16, 0.55, s * 0.136, 0.234, -0.195, 0.27), box(0.052, 0.012, 0.51, s * 0.108, 0.216, -0.2, 0.42), box(0.006, 0.045, 0.51, s * 0.13, 0.264, -0.2, 0.42)); for (const z of [0.03, -0.2, -0.43]) bed.push(box(0.04, 0.056, 0.01, s * 0.108, 0.182, z, 0.16)); }
@@ -23,7 +23,7 @@ function rigParts() {
   RIG.bed = tintedMerge(bed); RIG.bedM = std(0xa9b394, 0.8, 0.2, { vertexColors: true });
   RIG.rail = mergeGeos([[0.03, 0.012, 0.6, -0.15, 0.316, -0.195], [0.03, 0.012, 0.6, 0.15, 0.316, -0.195], [0.34, 0.014, 0.016, 0, 0.316, 0.097], [0.34, 0.014, 0.016, 0, 0.316, -0.488]].map(b => box(...b, 1)[0]));
   RIG.lamps = mergeGeos([-1, 1].map(s => p(xf(new T.CircleGeometry(0.013, 12), [s * 0.108, 0.208, 0.478])))); RIG.lampM = basic(new T.Color(2.4, 2.2, 1.7)); RIG.tail = mergeGeos([-1, 1].map(s => box(0.05, 0.012, 0.004, s * 0.115, 0.182, -0.5, 1)[0])); RIG.tailM = basic(new T.Color(1.8, 0.12, 0.08));
-  RIG.railM = { 1: std(0x12304f, 0.7, 0.1), 2: std(0x571b14, 0.7, 0.1), 4: std(0x7a5718, 0.7, 0.1), 5: std(0x2f5a1f, 0.7, 0.1) };
+  RIG.railM = { 1: std(0x8a3a06, 0.7, 0.1), 2: std(0x351466, 0.7, 0.1), 4: std(0x7a5718, 0.7, 0.1), 5: std(0x2f5a1f, 0.7, 0.1) };
   /* under the jet's wings */
   const mis = []; for (const x of [-0.31, -0.225, 0.225, 0.31]) { const z = -0.1 - (Math.abs(x) - 0.225) * 0.5; mis.push([p(xf(new T.CylinderGeometry(0.009, 0.009, 0.15, 10), [x, -0.036, z], [Math.PI / 2, 0, 0])), 0.8], [p(xf(new T.ConeGeometry(0.009, 0.03, 10), [x, -0.036, z + 0.09], [Math.PI / 2, 0, 0])), 0.22], box(0.006, 0.022, 0.07, x, -0.02, z, 0.3), box(0.04, 0.002, 0.022, x, -0.036, z - 0.062, 0.3), box(0.002, 0.04, 0.022, x, -0.036, z - 0.062, 0.3)); }
   RIG.mis = tintedMerge(mis); RIG.misM = std(0xffffff, 0.45, 0.3, { vertexColors: true });

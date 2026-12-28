@@ -9,8 +9,7 @@
    3 OR STOP THEM    if a hostile soldier reaches the chest first he shoulders it and runs for his own lines. Kill him
                      and it drops where he falls. If he gets it home, the round is lost.
    Die carrying it and it drops where you fell. Deliver it and it opens: points, and one of three items (a field
-   medkit, a reinforcement squad, war bonds). The next chest comes about 45 s later. A chest and an evacuation never
-   run at the same time. The navigation bar and the minimap always show the next thing to do. */
+   medkit, a reinforcement squad, war bonds). The next chest comes about 45 s later. The navigation bar and the minimap always show the next thing to do. */
 const CHEST = { state: 'idle', t: 22, pos: new V3(), drop: new V3(), edrop: new V3(), carrier: null, foes: [], pals: [], take: 0, etake: 0, eby: null, think: 0, wave: 0, age: 0, won: 0, lost: 0, v: new V3(), g: null, mark: null, el: null };
 function chestModels() {
   if (CHEST.g) return; const wood = std(0x6a4526, 0.8, 0.05), gold = std(0xe2b23a, 0.35, 0.85), g = new T.Group(), add = (geo, m, x, y, z) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
@@ -37,7 +36,7 @@ function chestToward(from, to, dist, out) { /* a clear, level, dry spot about th
 }
 function inAnyBuilding(x, z, m) { for (const b of BUILDINGS) if (b.alive && x > b.x0 - m && x < b.x1 + m && z > b.z0 - m && z < b.z1 + m) return true; return false; }
 function chestStart() {
-  const pe = PLAYER.ent; if (typeof EVAC !== 'undefined' && EVAC.state !== 'idle') return false; chestModels();
+  const pe = PLAYER.ent; chestModels();
   let ok = false; for (let i = 0; i < 40 && !ok; i++) { const a = rand(0, 6.28), r = rand(160, 380), x = pe.pos.x + Math.cos(a) * r, z = pe.pos.z + Math.sin(a) * r, h = H(x, z);
     if (Math.abs(x) > BOUND - 50 || Math.abs(z) > BOUND - 50 || h < 2 || Math.abs(h - pe.pos.y) > 45 || Math.abs(H(x + 4, z) - h) > 1.2 || buildingAt(CHEST.v.set(x, h + 1, z)) || inAnyBuilding(x, z, 4) || deckAt(x, z, h + 40)) continue; CHEST.pos.set(x, h, z); ok = true; }
   if (!ok) return false;
@@ -61,7 +60,6 @@ function chestEnd(won) {
 function updateChest(dt) {
   const pe = PLAYER.ent, play = GAME.state === 'play' && pe && pe.alive;
   if (CHEST.state === 'idle') { if (CHEST.el) CHEST.el.style.display = 'none'; if (play && (CHEST.t -= dt) <= 0 && !chestStart()) CHEST.t = 8; return; }
-  if (typeof EVAC !== 'undefined' && EVAC.state === 'idle' && EVAC.t < 25) EVAC.t = 25; /* no evacuation while a chest is in play */
   CHEST.age += dt; CHEST.beam.material.opacity = 0.16 + Math.sin(TIME * 3) * 0.05; const c = CHEST.carrier;
   if (CHEST.state === 'loose') {
     CHEST.g.position.y = CHEST.pos.y + 0.12 + Math.sin(TIME * 2.2) * 0.1; CHEST.g.rotation.y += dt * 0.5;
